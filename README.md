@@ -29,6 +29,6 @@ A desktop app where you and your agent keep one map of your code, as Markdown fi
 
 ## This chart is an Atlas folder
 
-Nothing at the top is a stock widget. [`map/draw.mjs`](map/draw.mjs) draws the sea, the islands and the lighthouse from the Markdown files in [`atlas/`](atlas), the same format Ontology Atlas opens, and reads the counts from GitHub every day. Clone this repository and open `atlas/` in the app to walk it yourself. The seal is Moru, who also greets you there. Switch GitHub between light and dark and the chart goes from day to night.
+Nothing at the top is a stock widget. [`map/draw.mjs`](map/draw.mjs) draws one island for each project in [`atlas/`](atlas), a folder of Markdown in the format Ontology Atlas opens, and the counts are read from GitHub every day. Clone this repository and open `atlas/` in the app to walk it yourself. The seal is Moru, who also greets you there. Switch GitHub between light and dark and the chart goes from day to night.
 
 [Blog (Korean)](https://curiousjinan.tistory.com/) · [X](https://x.com/stark9777)

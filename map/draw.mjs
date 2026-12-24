@@ -194,7 +194,7 @@ function draw(layout, c) {
     }).join("");
   });
   const strokes = moru.walk.filter((_, i) => i % 2 === 0).map((f, i, all) => {
-    if (!i) css.push(`.p{visibility:hidden;animation:p .8s step-end infinite}@keyframes p{0%{visibility:inherit}${100 / all.length}%,100%{visibility:hidden}}`);
+    if (!i) css.push(`.p{visibility:hidden;animation:p .8s step-end infinite}@keyframes p{0%{visibility:inherit}${100 / all.length + 1}%,100%{visibility:hidden}}`);
     return `<g class="p" style="animation-delay:${r1(i * 0.2 - 0.8)}s">${sprite(f)}</g>`;
   }).join("");
   css.push(`@media(prefers-reduced-motion:reduce){*{animation:none!important}}`);

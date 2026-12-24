@@ -2,10 +2,10 @@
 
 <p><a href="https://ontologyatlas.com/en/">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="map/narrow-dark.svg" />
-    <source media="(max-width: 600px)" srcset="map/narrow-light.svg" />
-    <source media="(prefers-color-scheme: dark)" srcset="map/wide-dark.svg" />
-    <img src="map/wide-light.svg" width="100%" alt="A map of Stark's projects in three groups: agent tools, apps and a game, and server projects. A small seal walks along the lines and a panel describes each project it reaches, starting with Ontology Atlas. A bar chart counts the changes merged into Ontology Atlas on each of the last seven days." />
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="map/narrow-night.svg" />
+    <source media="(max-width: 600px)" srcset="map/narrow-day.svg" />
+    <source media="(prefers-color-scheme: dark)" srcset="map/wide-night.svg" />
+    <img src="map/wide-day.svg" width="100%" alt="A sea chart of Stark's projects. Each project is an island with its own landmark; Ontology Atlas is the largest, with a lighthouse, and the cargo on its pier counts the changes merged on each of the last seven days. Moru, a small seal, swims from island to island while a card describes each one." />
   </picture>
 </a></p>
 
@@ -19,7 +19,7 @@ A desktop app where you and your agent keep one map of your code, as Markdown fi
 
 **[Download](https://ontologyatlas.com/en/download/)** for macOS, Linux or Windows (beta) · [Guide](https://ontologyatlas.com/en/guide/) · [Source, MIT](https://github.com/wlsdks/ontology-atlas) · [한국어 소개](https://github.com/wlsdks/ontology-atlas/blob/main/README.ko.md)
 
-## Also on the map
+## Other islands
 
 - **[Muse](https://github.com/wlsdks/muse-agent)**: An assistant that remembers what you left unfinished and asks before it acts
 - **[LoopRelay](https://github.com/wlsdks/looprelay)**: Picks a long Codex or Claude Code session back up with its evidence intact
@@ -27,8 +27,8 @@ A desktop app where you and your agent keep one map of your code, as Markdown fi
 - **[Framo](https://wlsdks.github.io/framo/)**: Fill in the blanks, get an HTML presentation with motion
 - **[Dockline](https://github.com/wlsdks/dockline)**: A team FPS in Godot, with bots and a zombie mode
 
-## This profile is an Atlas folder
+## This chart is an Atlas folder
 
-The map at the top is drawn from the Markdown files in [`atlas/`](atlas), the same format Ontology Atlas opens, and its counts are read from GitHub every day. Clone this repository, open that folder in the app, and you can walk the map yourself. The seal is Moru, who also greets you in the app.
+Nothing at the top is a stock widget. [`map/draw.mjs`](map/draw.mjs) draws the sea, the islands and the lighthouse from the Markdown files in [`atlas/`](atlas), the same format Ontology Atlas opens, and reads the counts from GitHub every day. Clone this repository and open `atlas/` in the app to walk it yourself. The seal is Moru, who also greets you there. Switch GitHub between light and dark and the chart goes from day to night.
 
 [Blog (Korean)](https://curiousjinan.tistory.com/) · [X](https://x.com/stark9777)

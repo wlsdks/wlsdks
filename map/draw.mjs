@@ -179,7 +179,9 @@ function draw(layout, c, id0) {
     // The far side of an island is hidden by what stands on it, so Moru uses the beach at the side there.
     const beach = (place) => [at[place][0] + reach(place) * (at[place][0] < w / 4 ? 0.8 : -0.8), at[place][1] + 10 * k];
     const from = uy < -0.4 ? beach(id) : [ax + ux * reach(id) * (ux > 0 ? 1.3 : 0.9), ay + uy * reach(id) * 0.8], to = uy > 0.4 ? beach(next) : [bx - ux * reach(next) * 0.85, by - uy * reach(next) * 0.7];
-    const hop = (p, q) => { for (let j = 0; j < 8; j++) track.push([now + (HOP * j) / 8, p[0] + ((q[0] - p[0]) * j) / 8, p[1] + ((q[1] - p[1]) * j) / 8 - 34 * Math.sin((Math.PI * j) / 8), face, "hop"]); now += HOP; };
+    const hop = (p, q, high = 34) => { for (let j = 0; j < 8; j++) track.push([now + (HOP * j) / 8, p[0] + ((q[0] - p[0]) * j) / 8, p[1] + ((q[1] - p[1]) * j) / 8 - high * Math.sin((Math.PI * j) / 8), face, "hop"]); now += HOP; };
+    // With another island in the way there is no water to swim in, so Moru leaps the whole gap.
+    if (Object.entries(at).some(([other, [x, y]]) => other !== id && other !== next && Math.abs(to[0] - x) < (wideOf(other) + 30) * k && Math.abs(to[1] - y) < 45 * k)) return hop([ax, ay], [bx, by], 46);
     hop([ax, ay], from);
     splashes.push(now);
     const swim = Math.max(0.6, Math.hypot(to[0] - from[0], to[1] - from[1]) / SPEED);

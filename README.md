@@ -10,28 +10,18 @@
 </a></p>
 <!-- Keep "prefers-color-scheme:dark" without a space in the phone line. For readers who fix a dark theme, GitHub rewrites every source that has the space to match always, and desktops then get the phone picture. -->
 
-**[Open the map](https://wlsdks.github.io/wlsdks/)** and send Moru to any island, or go straight ashore: [Ontology Atlas](https://github.com/wlsdks/ontology-atlas) · [LoopRelay](https://github.com/wlsdks/looprelay) · [Framo](https://github.com/wlsdks/framo) · [DoranDoran](https://github.com/wlsdks/dorandoran) · [Dockline](https://github.com/wlsdks/dockline) · [Reactor](https://github.com/wlsdks/reactor) · [gRPC example](https://github.com/wlsdks/grpc-server-example) · [Stark Bank](https://github.com/wlsdks/stark-bank) · [Shoot](https://github.com/wlsdks/shoot) · [Muse](https://github.com/wlsdks/muse-agent) · [AttuneGraph](https://github.com/wlsdks/attunegraph)
+**[Open the map](https://wlsdks.github.io/wlsdks/)** to steer Moru and see every project.
 
 ## [Ontology Atlas](https://github.com/wlsdks/ontology-atlas)
 
 **Your agent did the work. See on the map what changed and what is yours to decide.**
 
-A desktop app where you and your agent keep one map of your code, as Markdown files in your own repository. Claude Code, Codex and Cursor read it over MCP before a task and propose updates after. You keep, correct or revert each change as a Git diff.
+A desktop app where you and your agent keep one map of your code, as Markdown in your own repository.
 
 <a href="https://github.com/wlsdks/ontology-atlas"><img src="https://raw.githubusercontent.com/wlsdks/ontology-atlas/7faddc20c5/docs/assets/readme/map-select.gif" width="100%" alt="The Ontology Atlas app: one feature is selected on the map, the lines to what it depends on and what uses it light up, and a panel names them" /></a>
 
-**[Download](https://ontologyatlas.com/en/download/)** for macOS, Linux or Windows (beta) · [Guide](https://ontologyatlas.com/en/guide/) · [Source, MIT](https://github.com/wlsdks/ontology-atlas) · [한국어 소개](https://github.com/wlsdks/ontology-atlas/blob/main/README.ko.md)
+**[Download](https://ontologyatlas.com/en/download/)** · [Guide](https://ontologyatlas.com/en/guide/) · [한국어 소개](https://github.com/wlsdks/ontology-atlas/blob/main/README.ko.md)
 
-## Other islands
-
-- **[Muse](https://github.com/wlsdks/muse-agent)**: An assistant that remembers what you left unfinished and asks before it acts
-- **[LoopRelay](https://github.com/wlsdks/looprelay)**: Picks a long Codex or Claude Code session back up with its evidence intact
-- **[Reactor](https://github.com/wlsdks/reactor)**: One place to govern a company's agents, tools and approvals
-- **[Framo](https://wlsdks.github.io/framo/)**: Fill in the blanks, get an HTML presentation with motion
-- **[Dockline](https://github.com/wlsdks/dockline)**: A team FPS in Godot, with bots and a zombie mode
-
-## This chart is an Atlas folder
-
-Nothing at the top is a stock widget. [`map/draw.mjs`](map/draw.mjs) draws one island for each project in [`atlas/`](atlas), a folder of Markdown in the format Ontology Atlas opens, and the counts are read from GitHub every day. Clone this repository and open `atlas/` in the app to walk it yourself. The seal is Moru, who also greets you there. Switch GitHub between light and dark and the chart goes from day to night. Come back in spring and the snow will have turned to blossom. The lettering is [Gamja Flower](https://fonts.google.com/specimen/Gamja+Flower), under the [SIL Open Font License](map/gamja-flower-OFL.txt).
+---
 
 [Blog (Korean)](https://curiousjinan.tistory.com/) · [X](https://x.com/stark9777)

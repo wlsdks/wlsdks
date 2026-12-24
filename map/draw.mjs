@@ -24,6 +24,7 @@ const LAYOUTS = {
   wide: {
     w: 846, h: 500, k: 1, card: { x: 498, y: 308, w: 318 }, title: [34, 62, 46], dock: [20, 326], boat: [74, 420], legend: [36, 480], sky: [368, 46],
     at: { [MAIN]: [258, 226], reactor: [440, 224], looprelay: [440, 100], framo: [556, 96], dorandoran: [672, 102], dockline: [784, 98], shoot: [782, 222], "stark-bank": [668, 226], "grpc-server-example": [554, 222], attunegraph: [392, 408], "muse-agent": [224, 410] },
+    floats: { raft: [200, 346], boat: [146, 448], bottle: [116, 190] }, bottle: [48, 172],
     extras: [["fish", 470, 330], ["fish", 306, 350], ["gull", 312, 92], ["gull", 290, 104]],
   },
   narrow: {
@@ -36,7 +37,8 @@ const LAYOUTS = {
 const TALL = {
   w: 390, h: 712, k: 0.8, card: { x: 18, w: 350 }, title: [22, 48, 40], dock: [12, 364], boat: [60, 446], legend: [24, 703], sky: [258, 36],
   at: { [MAIN]: [150, 244], reactor: [326, 130], looprelay: [326, 244], framo: [326, 358], dorandoran: [198, 388], dockline: [66, 542], shoot: [198, 498], "stark-bank": [326, 474], "grpc-server-example": [326, 588], attunegraph: [198, 636], "muse-agent": [68, 636] },
-  extras: [["fish", 262, 424], ["fish", 262, 556], ["gull", 40, 152]],
+  floats: { raft: [160, 364], boat: [142, 456], bottle: [88, 174] }, bottle: [34, 160],
+  extras: [],
 };
 const THEMES = {
   day: { sea: "#3d6fe3", chalk: "#fff8e6", mark: "#ffd84d", night: 0, window: "#3d6fe3" },
@@ -262,7 +264,7 @@ function draw(layout, c, live = false) {
   const beyond = Array.from({ length: live ? Math.round((w * h) / 900) : 0 }, (_, i) => [scatter(i)[0] * w * 2.4 - w * 0.7, scatter(i)[1] * h * 2.4 - h * 0.7]).filter(([x, y]) => x < -14 || x > w + 14 || y < -10 || y > h + 10);
   const marks = [...inside, ...beyond].map(([x, y], i) => (c.night && i % 2 ? line([[x - 3, y], [x + 3, y]], { color: c.mark, w: 1.6 }) + line([[x, y - 3], [x, y + 3]], { color: c.mark, w: 1.6 }) : line([[x - 8, y], [x - 4, y - 4], [x, y], [x + 4, y - 4], [x + 8, y]], { soft: true, color: c.chalk, w: 1.8, extra: 'stroke-opacity=".7"' }))).join("");
   const creature = { fish: () => form(YELLOW, [[-9, 0], [-2, -6], [8, -3], [12, 0], [7, 4], [-2, 5]], { soft: true, w: 1.7 }) + form(YELLOW, [[-8, 0], [-16, -6], [-15, 6]], { w: 1.7 }) + dot(6, -1, 1.3), gull: () => (c.night ? "" : line([[-9, -3], [-4, -7], [0, 0], [5, -7], [10, -4]], { soft: true, color: c.chalk })) };
-  const animals = extras.map(([kind, x, y]) => place([x, y], creature[kind](), k)).join("");
+  const animals = extras.filter(([kind]) => !live || kind !== "fish").map(([kind, x, y]) => place([x, y], creature[kind](), k)).join("");
   const above = place(sky, c.night ? fill(YELLOW, [[4, -18], [-10, -13], [-15, 2], [-7, 15], [8, 17], [15, 9], [2, 7], [-4, -4]], { soft: true, dx: 0, dy: 0 }) : round(YELLOW, 0, 0, 14, 14, { color: c.chalk }) + Array.from({ length: 9 }, (_, i) => { const a = i * 0.7; return line([[Math.cos(a) * 20, Math.sin(a) * 20], [Math.cos(a) * 27, Math.sin(a) * 27]], { color: YELLOW, w: 2.4 }); }).join(""), k);
 
   const { release, stars } = activity.repos[MAIN];
@@ -273,31 +275,55 @@ function draw(layout, c, live = false) {
   const key = place(legend, line([[0, 4], [0, -13]], { color: c.chalk }) + form(RED, [[1, -13], [13, -9], [1, -4]], { w: 1.4 })) + write(legend[0] + 20, legend[1] + 4, 16, c.chalk, "changed in 7 days") + place([legend[0] + 142, legend[1]], [0, 5, 10].map((x) => box(YELLOW, 0, 2 - x * 1.3, 11, 6, { w: 1.3, by: 0.4 })).slice(0, 2).join("")) + write(legend[0] + 160, legend[1] + 4, 16, c.chalk, "10 changes");
 
   const px = card.x + 20, chars = Math.floor((card.w - 38) / 6.8);
-  const cards = stops.map(({ id }, i) => {
-    draws(id, "card");
-    const n = islands.get(id), rows = wrap(n.text, chars), [how, other] = n.dependsOn.length ? ["needs", n.dependsOn[0]] : ["used by", [...islands.values()].find((m) => m.dependsOn.includes(id))?.id];
-    const right = id === MAIN ? `★ ${stars}` : other ? `${how} ${esc(islands.get(other).title)}` : "", end = 'text-anchor="end"';
-    const body = (y) => line([[px - 2, y - 3], [px + n.title.length * 6, y - 5], [px + n.title.length * 12.5, y - 3]], { soft: true, color: YELLOW, w: 9 }) + write(px, y, 30, INK, esc(n.title)) + rows.map((row, j) => write(px, y + 25 + j * 20, 17.5, INK, esc(row))).join("");
-    const go = ([text, url], x, y) => `<a class="go" href="${url}"><rect x="${x - 8}" y="${y - 24}" width="${text.length * 7.4 + 14}" height="36" fill="transparent"/>${write(x, y, 18, BLUE, text)}${line([[x, y + 5], [x + text.length * 7.3, y + 4]], { color: BLUE, w: 1.8 })}</a>`;
-    const ways = (y) => (live ? [["Open on GitHub", REPO + id], SITES[id]].filter(Boolean).map((way, j) => go(way, px + j * 130, y + 34 + rows.length * 20)).join("") : ""), more = live ? 34 : 0, note = live ? `note" data-id="${id}" data-says="${esc(`${n.title}. ${n.text}`).replace(/"/g, "&quot;").replace(/\n/g, " ")}` : "";
-    const sheet = (points) => form(PAPER, points, { w: 2.4, by: 1.3, dx: 4, dy: 4 }), left = card.x, far = card.x + card.w;
+  const sheet = (points) => form(PAPER, points, { w: 2.4, by: 1.3, dx: 4, dy: 4 }), end = 'text-anchor="end"';
+  const go = ([text, url], x, y) => `<a class="go" href="${url}"><rect x="${x - 8}" y="${y - 24}" width="${r1(text.length * 7.4 + 14)}" height="36" fill="transparent"/>${write(x, y, 18, BLUE, text)}${line([[x, y + 5], [x + text.length * 7.3, y + 4]], { color: BLUE, w: 1.8 })}</a>`;
+  // In the wide map notes open in the corner. On a phone a note opens beside `x`, under `foot` or over `head`.
+  const note = (cls, { title, rows, tag, right, links = [], x, foot, head }) => {
+    const left = card.x, far = card.x + card.w, more = links.length ? 34 : 0;
+    const body = (y) => line([[px - 2, y - 3], [px + title.length * 6, y - 5], [px + title.length * 12.5, y - 3]], { soft: true, color: YELLOW, w: 9 }) + write(px, y, 30, INK, esc(title)) + rows.map((row, j) => write(px, y + 25 + j * 20, 17.5, INK, esc(row))).join("");
+    const ways = (y) => { let at = px; return links.map((way) => { const drawn = go(way, r1(at), y + 34 + rows.length * 20); at += way[0].length * 7.4 + 28; return drawn; }).join(""); };
     if (card.y) {
       const low = card.y + 78 + rows.length * 20 + more;
-      return `<g class="${note || `a c${i}${i ? "" : " s"}`}">${sheet([[left, card.y], [far, card.y], [far, low], [left, low]])}${write(px, card.y + 26, 17, RED, esc(groups.get(n.domain).title.toLowerCase()))}${right && write(far - 20, card.y + 26, 17, INK, right, end)}${body(card.y + 57)}${ways(card.y + 57)}</g>`;
+      return `<g class="${cls}">${sheet([[left, card.y], [far, card.y], [far, low], [left, low]])}${write(px, card.y + 26, 17, RED, esc(tag))}${right && write(far - 20, card.y + 26, 17, INK, right, end)}${body(card.y + 57)}${ways(card.y + 57)}</g>`;
     }
-    // On a phone the note opens beside the island Moru is on, and closes when Moru leaves.
-    const tall = 52 + rows.length * 20 + more, [x, y] = at[id], under = y + (highOf(id) + 12) * k + (id === MAIN ? 46 : 38), over = y - 66 * k - 12 - tall, below = under + tall < h - 8, top = below ? under : over, low = top + tall;
+    const tall = 52 + rows.length * 20 + more, below = foot + tall < h - 8, top = below ? foot : head - tall, low = top + tall;
     const points = below ? [[left, top], [x - 9, top], [x, top - 12], [x + 9, top], [far, top], [far, low], [left, low]] : [[left, top], [far, top], [far, low], [x + 9, low], [x, low + 12], [x - 9, low], [left, low]];
-    return `<g class="${note || `a n${i}${i ? "" : " s"}`}">${sheet(points)}${right && write(far - 20, top + 30, 17, INK, right, end)}${body(top + 32)}${ways(top + 32)}</g>`;
+    return `<g class="${cls}">${sheet(points)}${right && write(far - 20, top + 30, 17, INK, right, end)}${body(top + 32)}${ways(top + 32)}</g>`;
+  };
+  const spoken = (id, title, text) => `note" data-id="${id}" data-says="${esc(`${title}. ${text}`).replace(/"/g, "&quot;").replace(/\s+/g, " ")}`;
+  const cards = stops.map(({ id }, i) => {
+    draws(id, "card");
+    const n = islands.get(id), [how, other] = n.dependsOn.length ? ["needs", n.dependsOn[0]] : ["used by", [...islands.values()].find((m) => m.dependsOn.includes(id))?.id], [x, y] = at[id];
+    return note(live ? spoken(id, n.title, n.text) : card.y ? `a c${i}${i ? "" : " s"}` : `a n${i}${i ? "" : " s"}`, {
+      title: n.title, rows: wrap(n.text, chars), tag: groups.get(n.domain).title.toLowerCase() + (live && activity.repos[id].language ? `, in ${activity.repos[id].language}` : ""),
+      right: id === MAIN ? `★ ${stars}` : other ? `${how} ${esc(islands.get(other).title)}` : "", links: live ? [["Open on GitHub", REPO + id], SITES[id]].filter(Boolean) : [],
+      x, foot: y + (highOf(id) + 12) * k + (id === MAIN ? 46 : 38), head: y - 66 * k - 12,
+    });
   }).join("\n");
   const beam = c.night && activity.repos[MAIN].changed ? place([at[MAIN][0] + 2 * k, at[MAIN][1] - 116 * k], `<g transform="scale(1 .45)"><g class="beam" fill="${YELLOW}" fill-opacity=".2"><path d="M0 0L170 -38L176 34z"/><path d="M0 0L-172 -34L-168 38z"/></g></g>`) : "";
 
   if (live) {
-    const size = Math.max(0.8, k * 0.94), hint = write(title[0] + 2, title[1] + 44, 17, c.mark, k < 1 ? "Tap an island" : "Pick an island, or click the sea");
+    const size = Math.max(0.8, k * 0.94), hint = write(title[0] + 2, title[1] + 44, 17, c.mark, k < 1 ? "Tap an island, or drag to sail" : "Click, drag or use arrow keys", 'id="hint"');
     const isle = ([id, picture]) => { const [x, y] = at[id], half = wideOf(id) * k, top = (id === MAIN ? 150 : 66) * k; return `<g class="isle" data-id="${id}" tabindex="0" role="button" aria-label="${esc(islands.get(id).title)}"><rect x="${r1(x - half)}" y="${r1(y - top)}" width="${r1(half * 2)}" height="${r1(top + (highOf(id) + 12) * k + 28)}" fill="transparent"/>${picture}<g class="off">${label(id, false)}</g><g class="on">${label(id, true)}</g></g>`; };
     const seal = `<g id="moru" class="rest"><g transform="scale(${size})"><g class="turn"><g class="splash">${splash}</g><g class="land">${twice((n) => moru(n, false))}</g><g class="air">${moru(11, false)}</g><g class="swim"><g clip-path="url(#sea)"><g class="bob"><g transform="translate(0 8)">${moru(11, true)}</g></g></g>${twice(wavelet)}</g></g>${VOYAGE.map((id) => `<g class="prop" data-id="${id}">${twice((n) => (start(n), PROPS[id]()))}</g>`).join("")}</g></g>`;
-    const svg = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Stark's Atlas: a map of ${islands.size} projects"><style>${living.join("")}</style><defs><clipPath id="sea"><rect x="-70" y="-70" width="140" height="73"/></clipPath></defs>${marks}${animals}${route}<g id="under"></g>${bridges}${drawn.map(isle).join("")}<g class="still">${raft}${ship}${beam}${heading}${hint}${key}</g><g class="lamp" tabindex="0" role="button" aria-label="${c.night ? "Switch to day" : "Switch to night"}"><circle cx="${sky[0]}" cy="${sky[1]}" r="30" fill="transparent"/>${above}</g>${cards}<g id="over">${seal}</g></svg>`;
-    return { ...chart, h, sea: c.sea, svg };
+    const s = k < 1 ? 0.86 : 1, { floats } = layout;
+    const clip = (text, most) => { const [row, ...rest] = wrap(text[0].toUpperCase() + text.slice(1).replace(/[^ -~]/g, ""), most); return rest.length ? `${row.replace(/[ ,.:]+$/, "")}...` : row; };
+    const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const flask = place(layout.bottle, `<g class="ship"><g transform="rotate(24)">${form(c.night ? "#8fb7d6" : "#bfe3ea", [[-8, 14], [-9, -8], [-4, -16], [-4, -25], [4, -25], [4, -16], [9, -8], [8, 14]], { soft: true })}${form(PAPER, [[-4, 8], [-4, -9], [4, -10], [4, 7]], { w: 1.5 })}${line([[-4, -1], [4, -2]], { color: RED, w: 1.8 })}${form(WOOD, [[-3, -25], [-3, -31], [3, -31], [3, -25]], { w: 1.7 })}</g></g>${line([[-26, 12], [-16, 17], [-6, 11], [4, 17], [14, 11], [24, 16]], { soft: true, color: c.chalk, w: 2.4 })}`, s);
+    const spots = [
+      { id: "raft", name: "This week", picture: raft, x: dock[0] + 64 * s, foot: dock[1] + 42 * s, head: dock[1] - 92 * s, box: [dock[0] - 6, dock[1] - 84 * s, 142 * s, 116 * s], under: [dock[0] + 20 * s, dock[1] + 31 * s, 88 * s],
+        tag: "the raft", text: `${week} changes in 7 days. Newest features:`, list: activity.news ?? [], links: [["See them all", `${REPO}${MAIN}/pulls?q=is%3Apr+is%3Amerged`]] },
+      release && { id: "boat", name: release, picture: ship, x: boat[0], foot: boat[1] + 56 * s, head: boat[1] - 74 * s, box: [boat[0] - 48 * s, boat[1] - 62 * s, 98 * s, 102 * s], under: [boat[0] - 42 * s, boat[1] + 41 * s, 84 * s],
+        tag: "latest release", text: `The newest Ontology Atlas${activity.repos[MAIN].released ? `, out since ${day(activity.repos[MAIN].released)}` : ""}. For macOS, Linux and Windows (beta).`, links: [["Release notes", `${REPO}${MAIN}/releases/latest`], ["Download", "https://ontologyatlas.com/en/download/"]] },
+      { id: "bottle", name: "Say hello", picture: flask, x: layout.bottle[0], foot: layout.bottle[1] + 42 * s, head: layout.bottle[1] - 48 * s, box: [layout.bottle[0] - 28 * s, layout.bottle[1] - 38 * s, 62 * s, 64 * s], under: [layout.bottle[0] - 20 * s, layout.bottle[1] + 26 * s, 42 * s],
+        tag: "a message in a bottle", text: "I am Stark, and I build what is on these islands. My blog is in Korean.", links: [["Blog", "https://curiousjinan.tistory.com/"], ["X", "https://x.com/stark9777"], ["GitHub", "https://github.com/wlsdks"]] },
+    ].filter(Boolean);
+    const buoy = ({ id, name, picture, box: [x, y, wide, high], under: [a, b, long] }) => `<g class="isle" data-id="${id}" tabindex="0" role="button" aria-label="${esc(name)}"><rect x="${r1(x)}" y="${r1(y)}" width="${r1(wide)}" height="${r1(high)}" fill="transparent"/>${picture}<g class="on">${line([[a, b], [a + long / 2, b - 2], [a + long, b], [a + long * 0.3, b + 4]], { soft: true, color: c.mark, w: 2.6 })}</g></g>`;
+    const letters = spots.map(({ id, name, text, list = [], ...rest }) => note(spoken(id, name, [text, ...list].join(" ")), { ...rest, title: name, right: "", rows: [...wrap(text, chars), ...list.map((item) => `- ${clip(item, chars - 5)}`)] })).join("");
+    const pools = Array.from({ length: 400 }, (_, i) => [scatter(i + 7)[0] * (w - 60) + 30, scatter(i + 7)[1] * (h - 60) + 30]).filter(([x, y]) => clear(x, y) && !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 24) * k && y > b - 80 * k && y < b + (highOf(id) + 58) * k) && !(x < title[0] + 262 && y < title[1] + 74) && !Object.values(floats).some(([a, b]) => Math.hypot(x - a, y - b) < 60 * k) && Math.hypot(x - layout.bottle[0], y - layout.bottle[1]) > 50 * k).map((p) => p.map(r1));
+    const shoal = Array.from({ length: k < 1 ? 3 : 4 }, () => `<g class="fish" aria-hidden="true"><circle r="24" fill="transparent"/><g class="drift">${place([0, 0], creature.fish(), Math.max(k, 0.9))}</g></g>`).join("");
+    const svg = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Stark's Atlas: a map of ${islands.size} projects"><style>${living.join("")}</style><defs><clipPath id="sea"><rect x="-70" y="-70" width="140" height="73"/></clipPath></defs>${marks}${animals}${route}${shoal}<g id="under"></g>${bridges}${drawn.map(isle).join("")}${spots.map(buoy).join("")}<g class="still">${beam}${heading}${hint}${key}</g><g class="lamp" tabindex="0" role="button" aria-label="${c.night ? "Switch to day" : "Switch to night"}"><circle cx="${sky[0]}" cy="${sky[1]}" r="30" fill="transparent"/>${above}</g>${cards}${letters}<g id="over">${seal}</g></svg>`;
+    return { ...chart, h, sea: c.sea, floats, pools, wide: each((id) => (wideOf(id) + 18) * k), high: each((id) => (highOf(id) + 24) * k), svg };
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>A small sea of Stark's projects</title>
 <!-- Lettering: Gamja Flower, Copyright (c) YoonDesign Inc., SIL Open Font License 1.1: https://openfontlicense.org, full text in gamja-flower-OFL.txt. The drawing itself is original. -->

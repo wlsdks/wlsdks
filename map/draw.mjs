@@ -26,7 +26,7 @@ const LAYOUTS = {
     extras: [["fish", 470, 330], ["fish", 306, 350], ["gull", 312, 92], ["gull", 290, 104]],
   },
   narrow: {
-    w: 390, h: 734, k: 0.74, card: { x: 18, y: 562, w: 350 }, title: [22, 46, 38], dock: [12, 247], boat: [60, 325], legend: [24, 545], sky: [240, 34],
+    w: 390, h: 566, k: 0.74, card: { x: 18, w: 350 }, title: [22, 46, 38], dock: [12, 247], boat: [60, 325], legend: [24, 545], sky: [240, 34],
     at: { [MAIN]: [176, 170], reactor: [326, 84], looprelay: [326, 180], framo: [326, 274], dorandoran: [200, 292], dockline: [66, 405], shoot: [198, 392], "stark-bank": [326, 376], "grpc-server-example": [326, 482], attunegraph: [198, 487], "muse-agent": [68, 487] },
     extras: [["fish", 262, 330], ["gull", 34, 108]],
   },
@@ -169,12 +169,13 @@ function draw(layout, c, id0) {
   // Moru's voyage: rest, hop in, swim, hop out.
   const stand = (id) => (id === MAIN ? [at[id][0] - 42 * k, at[id][1] + 27 * k] : [at[id][0] - 27 * k, at[id][1] + 10 * k]);
   const reach = (id) => (wideOf(id) + 24) * k;
-  const HOP = 0.55, SPEED = 95, STAY = 4, track = [], stops = [], splashes = [];
+  const HOP = 0.55, SPEED = 95, track = [], stops = [], splashes = [];
   let now = 0;
   VOYAGE.forEach((id, i) => {
-    stops.push({ id, from: now, to: now + STAY });
+    const stay = id === MAIN ? 7 : 5;
+    stops.push({ id, from: now, to: now + stay });
     track.push([now, ...stand(id), 1, "rest"]);
-    now += STAY;
+    now += stay;
     const next = VOYAGE[(i + 1) % VOYAGE.length], [ax, ay] = stand(id), [bx, by] = stand(next), long = Math.hypot(bx - ax, by - ay), face = bx >= ax ? 1 : -1, ux = (bx - ax) / long, uy = (by - ay) / long;
     // The far side of an island is hidden by what stands on it, so Moru uses the beach at the side there.
     const beach = (place) => [at[place][0] + reach(place) * (at[place][0] < w / 4 ? 0.8 : -0.8), at[place][1] + 10 * k];
@@ -240,7 +241,7 @@ function draw(layout, c, id0) {
   })).join("");
 
   start(21);
-  const clear = (x, y) => !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 30) * k && y > b - 75 * k && y < b + (highOf(id) + 36) * k) && !(x < title[0] + 220 && y < title[1] + 44) && !(x > card.x - 24 && y > card.y - 14) && Math.abs(y - legend[1]) > 16 && !(x < dock[0] + 150 * k && Math.abs(y - dock[1]) < 70 * k) && Math.hypot(x - boat[0], y - boat[1]) > 80 * k && Math.hypot(x - sky[0], y - sky[1]) > 52 * k && !extras.some(([, a, b]) => Math.hypot(x - a, y - b) < 30);
+  const clear = (x, y) => !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 30) * k && y > b - 75 * k && y < b + (highOf(id) + 36) * k) && !(x < title[0] + 220 && y < title[1] + 44) && !(card.y && x > card.x - 24 && y > card.y - 14) && Math.abs(y - legend[1]) > 16 && !(x < dock[0] + 150 * k && Math.abs(y - dock[1]) < 70 * k) && Math.hypot(x - boat[0], y - boat[1]) > 80 * k && Math.hypot(x - sky[0], y - sky[1]) > 52 * k && !extras.some(([, a, b]) => Math.hypot(x - a, y - b) < 30);
   const marks = Array.from({ length: Math.round((w * h) / 5200) }, (_, i) => [((i * 197 + 61) % (w - 40)) + 20, ((i * 331 + 97) % (h - 40)) + 20]).filter(([x, y]) => clear(x, y)).map(([x, y], i) => (c.night && i % 2 ? line([[x - 3, y], [x + 3, y]], { color: c.mark, w: 1.6 }) + line([[x, y - 3], [x, y + 3]], { color: c.mark, w: 1.6 }) : line([[x - 8, y], [x - 4, y - 4], [x, y], [x + 4, y - 4], [x + 8, y]], { soft: true, color: c.chalk, w: 1.8, extra: 'stroke-opacity=".7"' }))).join("");
   const creature = { fish: () => form(YELLOW, [[-9, 0], [-2, -6], [8, -3], [12, 0], [7, 4], [-2, 5]], { soft: true, w: 1.7 }) + form(YELLOW, [[-8, 0], [-16, -6], [-15, 6]], { w: 1.7 }) + dot(6, -1, 1.3), gull: () => (c.night ? "" : line([[-9, -3], [-4, -7], [0, 0], [5, -7], [10, -4]], { soft: true, color: c.chalk })) };
   const animals = extras.map(([kind, x, y]) => place([x, y], creature[kind](), k)).join("");
@@ -256,14 +257,18 @@ function draw(layout, c, id0) {
   const px = card.x + 20, chars = Math.floor((card.w - 38) / 6.8);
   const cards = stops.map(({ id }, i) => {
     draws(id, "card");
-    const n = islands.get(id), [how, other] = n.dependsOn.length ? ["needs", n.dependsOn[0]] : ["used by", [...islands.values()].find((m) => m.dependsOn.includes(id))?.id];
-    let y = card.y + 26;
-    const out = [write(px, y, 17, RED, esc(groups.get(n.domain).title.toLowerCase()))], right = id === MAIN ? `★ ${stars}` : other ? `${how} ${esc(islands.get(other).title)}` : "";
-    if (right) out.push(write(card.x + card.w - 20, y, 17, INK, right, 'text-anchor="end"'));
-    out.push(line([[px - 2, y + 28], [px + n.title.length * 6, y + 26], [px + n.title.length * 12.5, y + 28]], { soft: true, color: YELLOW, w: 9 }), write(px, (y += 31), 30, INK, esc(n.title)));
-    y += 5;
-    for (const row of wrap(n.text, chars)) out.push(write(px, (y += 20), 17.5, INK, esc(row)));
-    return `<g class="a c${i}${i ? "" : " s"}">${box(PAPER, card.x, card.y, card.w, y + 16 - card.y, { w: 2.4, by: 1.3, dx: 4, dy: 4 })}${out.join("")}</g>`;
+    const n = islands.get(id), rows = wrap(n.text, chars), [how, other] = n.dependsOn.length ? ["needs", n.dependsOn[0]] : ["used by", [...islands.values()].find((m) => m.dependsOn.includes(id))?.id];
+    const right = id === MAIN ? `★ ${stars}` : other ? `${how} ${esc(islands.get(other).title)}` : "", end = 'text-anchor="end"';
+    const body = (y) => line([[px - 2, y - 3], [px + n.title.length * 6, y - 5], [px + n.title.length * 12.5, y - 3]], { soft: true, color: YELLOW, w: 9 }) + write(px, y, 30, INK, esc(n.title)) + rows.map((row, j) => write(px, y + 25 + j * 20, 17.5, INK, esc(row))).join("");
+    const sheet = (points) => form(PAPER, points, { w: 2.4, by: 1.3, dx: 4, dy: 4 }), left = card.x, far = card.x + card.w;
+    if (card.y) {
+      const low = card.y + 78 + rows.length * 20;
+      return `<g class="a c${i}${i ? "" : " s"}">${sheet([[left, card.y], [far, card.y], [far, low], [left, low]])}${write(px, card.y + 26, 17, RED, esc(groups.get(n.domain).title.toLowerCase()))}${right && write(far - 20, card.y + 26, 17, INK, right, end)}${body(card.y + 57)}</g>`;
+    }
+    // On a phone the note opens beside the island Moru is on, and closes when Moru leaves.
+    const tall = 52 + rows.length * 20, [x, y] = at[id], under = y + (highOf(id) + 12) * k + (id === MAIN ? 46 : 38), over = y - 66 * k - 12 - tall, below = under + tall < h - 8, top = below ? under : over, low = top + tall;
+    const points = below ? [[left, top], [x - 9, top], [x, top - 12], [x + 9, top], [far, top], [far, low], [left, low]] : [[left, top], [far, top], [far, low], [x + 9, low], [x, low + 12], [x - 9, low], [left, low]];
+    return `<g class="a n${i}${i ? "" : " s"}">${sheet(points)}${right && write(far - 20, top + 30, 17, INK, right, end)}${body(top + 32)}</g>`;
   }).join("\n");
   const beam = c.night && activity.repos[MAIN].changed ? place([at[MAIN][0] + 2 * k, at[MAIN][1] - 116 * k], `<g transform="scale(1 .45)"><g class="beam" fill="${YELLOW}" fill-opacity=".2"><path d="M0 0L170 -38L176 34z"/><path d="M0 0L-172 -34L-168 38z"/></g></g>`) : "";
 

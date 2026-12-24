@@ -1,6 +1,7 @@
 // Draws the profile as a sea sketched in pen: one island for each project in ../atlas, and Moru swimming between them.
-// Counts come from activity.json. Run: node map/draw.mjs
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+// Counts come from activity.json. Run: node map/draw.mjs, or node map/draw.mjs _site to build the map page too.
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { shore } from "./shore.mjs";
 
 const here = new URL("./", import.meta.url);
 const vault = new URL("../atlas/", here);
@@ -30,6 +31,12 @@ const LAYOUTS = {
     at: { [MAIN]: [176, 170], reactor: [326, 84], looprelay: [326, 180], framo: [326, 274], dorandoran: [200, 292], dockline: [66, 405], shoot: [198, 392], "stark-bank": [326, 376], "grpc-server-example": [326, 482], attunegraph: [198, 487], "muse-agent": [68, 487] },
     extras: [["fish", 262, 330], ["gull", 34, 108]],
   },
+};
+// The map page fills a phone's screen, which a README picture should not.
+const TALL = {
+  w: 390, h: 712, k: 0.8, card: { x: 18, w: 350 }, title: [22, 48, 40], dock: [12, 364], boat: [60, 446], legend: [24, 703], sky: [258, 36],
+  at: { [MAIN]: [150, 244], reactor: [326, 130], looprelay: [326, 244], framo: [326, 358], dorandoran: [198, 388], dockline: [66, 542], shoot: [198, 498], "stark-bank": [326, 474], "grpc-server-example": [326, 588], attunegraph: [198, 636], "muse-agent": [68, 636] },
+  extras: [["fish", 262, 424], ["fish", 262, 556], ["gull", 40, 152]],
 };
 const THEMES = {
   day: { sea: "#3d6fe3", chalk: "#fff8e6", mark: "#ffd84d", night: 0, window: "#3d6fe3" },
@@ -141,14 +148,18 @@ const moru = (seed, swims) => {
     [[5, -17, -5, -19], [5, -14, -4, -12], [31, -17, 40, -20], [31, -14, 40, -13]].map(([a, b, x, y]) => line([[a, b], [x, y]], { w: 1.1, by: 0.5 })).join("") + scarf + (swims ? "" : form(BLUE, [[-14, 0], [-24, 5], [-8, 7], [-2, 1]], { soft: true, w: 1.8 }) + form(BLUE, [[16, 1], [14, 7], [30, 7], [27, 0]], { soft: true, w: 1.8 }));
 };
 
-function draw(layout, c, id0) {
+const REPO = "https://github.com/wlsdks/";
+const SITES = { [MAIN]: ["Website", "https://ontologyatlas.com/en/"], framo: ["Try it", "https://wlsdks.github.io/framo/"] };
+
+// Draws one picture. With `live` it draws the scene of the map page instead, where site/sea.js moves Moru.
+function draw(layout, c, live = false) {
   const { w, h, k, card, title, dock, boat, legend, sky, extras, at } = layout;
   for (const id of islands.keys()) if (!at[id] || !LANDMARKS[id] || !PROPS[id] || !VOYAGE.includes(id)) throw new Error(`${id} needs a place in LAYOUTS, a LANDMARK, a PROP and a stop in VOYAGE`);
   const wideOf = (id) => (id === MAIN ? 122 : 54), highOf = (id) => (id === MAIN ? 50 : 21);
   edge = c.night ? "#a9b4f2" : "";
   const draws = (id, what) => (start(hash(id + what) % 1e6), "");
 
-  const land = [...islands.keys()].sort((a, b) => at[a][1] - at[b][1]).map((id) => {
+  const drawn = [...islands.keys()].sort((a, b) => at[a][1] - at[b][1]).map((id) => {
     draws(id, "land");
     const n = id === MAIN ? 15 : 10, coast = ring(0, 0, wideOf(id), highOf(id), n).map(([x, y]) => { const s = 1 + jog(0.07); return [x * s, y * s]; }), low = coast.map(([x, y]) => [x * 0.98, y + 9]);
     const foam = line(ring(0, 6, wideOf(id) + 13, highOf(id) + 12, n + 2), { soft: true, closed: true, color: c.chalk, w: 1.8, by: 2, extra: 'stroke-dasharray="26 11" stroke-opacity=".75"' });
@@ -156,8 +167,9 @@ function draw(layout, c, id0) {
     const patch = fill(GRASS, coast.map(([x, y]) => [x * 0.84, y * 0.76 - 1]), { soft: true, dx: 2.5, dy: 0, by: 2.5 });
     const blades = Array.from({ length: id === MAIN ? 9 : 3 }, () => { const a = rand() * 6.28, r = 0.3 + rand() * 0.4, x = Math.cos(a) * r * wideOf(id), y = Math.sin(a) * r * highOf(id); return WINTER ? dot(x, y, 1.1, GREY) : line([[x - 3, y - 4], [x, y], [x + 3, y - 5]], { w: 1.2 }); }).join("");
     const flag = activity.repos[id].changed ? place(id === MAIN ? [-100, 4] : [-36, -6], line([[0, 0], [0, -36]], { w: 2.4, tall: true }) + `<g class="wave">${form(RED, [[1, -36], [24, -29], [1, -20]])}</g>`) : "";
-    return place(at[id], foam + form(SAND, low, { soft: true }) + form(PAPER, coast, { soft: true, dx: 0.8, dy: 0.6 }) + ticks + patch + blades + flag + LANDMARKS[id](c), k);
-  }).join("\n");
+    return [id, place(at[id], foam + form(SAND, low, { soft: true }) + form(PAPER, coast, { soft: true, dx: 0.8, dy: 0.6 }) + ticks + patch + blades + flag + LANDMARKS[id](c), k)];
+  });
+  const land = drawn.map(([, picture]) => picture).join("\n");
 
   // A raft with one pile for each of the last seven full days of merged changes, a crate for every ten.
   draws(MAIN, "dock");
@@ -169,6 +181,7 @@ function draw(layout, c, id0) {
   // Moru's voyage: rest, hop in, swim, hop out.
   const stand = (id) => (id === MAIN ? [at[id][0] - 42 * k, at[id][1] + 27 * k] : [at[id][0] - 27 * k, at[id][1] + 10 * k]);
   const reach = (id) => (wideOf(id) + 24) * k;
+  const each = (what) => Object.fromEntries([...islands.keys()].map((id) => [id, what(id)])), chart = { at, stands: each(stand), reach: each(reach), k, w };
   const HOP = 0.55, SPEED = 95, track = [], stops = [], splashes = [];
   let now = 0;
   VOYAGE.forEach((id, i) => {
@@ -177,9 +190,7 @@ function draw(layout, c, id0) {
     track.push([now, ...stand(id), 1, "rest"]);
     now += stay;
     const next = VOYAGE[(i + 1) % VOYAGE.length], [ax, ay] = stand(id), [bx, by] = stand(next), long = Math.hypot(bx - ax, by - ay), face = bx >= ax ? 1 : -1, ux = (bx - ax) / long, uy = (by - ay) / long;
-    // The far side of an island is hidden by what stands on it, so Moru uses the beach at the side there.
-    const beach = (place) => [at[place][0] + reach(place) * (at[place][0] < w / 4 ? 0.8 : -0.8), at[place][1] + 10 * k];
-    const from = uy < -0.4 ? beach(id) : [ax + ux * reach(id) * (ux > 0 ? 1.3 : 0.9), ay + uy * reach(id) * 0.8], to = uy > 0.4 ? beach(next) : [bx - ux * reach(next) * 0.85, by - uy * reach(next) * 0.7];
+    const from = shore(chart, id, ux, uy, true), to = shore(chart, next, ux, uy, false);
     const hop = (p, q, high = 34) => { for (let j = 0; j < 8; j++) track.push([now + (HOP * j) / 8, p[0] + ((q[0] - p[0]) * j) / 8, p[1] + ((q[1] - p[1]) * j) / 8 - high * Math.sin((Math.PI * j) / 8), face, "hop"]); now += HOP; };
     // With another island in the way there is no water to swim in, so Moru leaps the whole gap.
     if (Object.entries(at).some(([other, [x, y]]) => other !== id && other !== next && Math.abs(to[0] - x) < (wideOf(other) + 30) * k && Math.abs(to[1] - y) < 45 * k)) return hop([ax, ay], [bx, by], 46);
@@ -207,6 +218,8 @@ function draw(layout, c, id0) {
     `.f{animation:f ${loop} step-end infinite}@keyframes f{${track.map(([when, , , d]) => `${pct(when)}{transform:scaleX(${d})}`).join("")}}`,
     `.land{animation-name:land}@keyframes land{${during("rest")}}.air{animation-name:air}@keyframes air{${during("hop")}}.swim{animation-name:swim}@keyframes swim{${during("swim")}}`,
     `.splash{animation-name:splash}@keyframes splash{${steps([[0, 0], ...splashes.flatMap((when) => [[when, 1], [when + 0.35, 0]]), [total, 0]])}}`,
+  ];
+  const living = [
     // Two drawings of the same thing, swapped: the line shivers as it does in a flip book.
     `.k1{animation:k .7s step-end infinite}.k2{animation:k .7s step-end -.35s infinite;opacity:0}@keyframes k{0%{opacity:1}50%,100%{opacity:0}}`,
     `.bob{animation:bob .7s step-end infinite}@keyframes bob{0%{transform:rotate(-3deg)}50%{transform:translateY(2px) rotate(3deg)}}`,
@@ -218,6 +231,7 @@ function draw(layout, c, id0) {
     `.sway{animation:sway 1.6s ease-in-out infinite alternate}@keyframes sway{from{transform:translate(-2px,-1px)}to{transform:translate(3px,3px)}}.ship{animation:ship 1.4s step-end infinite}@keyframes ship{0%{transform:rotate(-2deg)}50%{transform:translateY(2px) rotate(2deg)}}`,
     `.wave{animation:wave .8s step-end infinite}@keyframes wave{0%{transform:skewY(-3deg)}50%{transform:skewY(6deg)}}.beam{animation:beam 11s linear infinite}@keyframes beam{to{transform:rotate(360deg)}}`,
   ];
+  css.push(...living);
   stops.forEach(({ from, to }, i) => css.push(`.n${i}{animation-name:n${i}}@keyframes n${i}{${span(from, to)}}.c${i}{animation-name:c${i}}@keyframes c${i}{${span(from, stops[i + 1]?.from ?? total)}}`));
   css.push(`@media(prefers-reduced-motion:reduce){*{animation:none!important}}`);
 
@@ -241,8 +255,12 @@ function draw(layout, c, id0) {
   })).join("");
 
   start(21);
-  const clear = (x, y) => !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 30) * k && y > b - 75 * k && y < b + (highOf(id) + 36) * k) && !(x < title[0] + 220 && y < title[1] + 44) && !(card.y && x > card.x - 24 && y > card.y - 14) && Math.abs(y - legend[1]) > 16 && !(x < dock[0] + 150 * k && Math.abs(y - dock[1]) < 70 * k) && Math.hypot(x - boat[0], y - boat[1]) > 80 * k && Math.hypot(x - sky[0], y - sky[1]) > 52 * k && !extras.some(([, a, b]) => Math.hypot(x - a, y - b) < 30);
-  const marks = Array.from({ length: Math.round((w * h) / 5200) }, (_, i) => [((i * 197 + 61) % (w - 40)) + 20, ((i * 331 + 97) % (h - 40)) + 20]).filter(([x, y]) => clear(x, y)).map(([x, y], i) => (c.night && i % 2 ? line([[x - 3, y], [x + 3, y]], { color: c.mark, w: 1.6 }) + line([[x, y - 3], [x, y + 3]], { color: c.mark, w: 1.6 }) : line([[x - 8, y], [x - 4, y - 4], [x, y], [x + 4, y - 4], [x + 8, y]], { soft: true, color: c.chalk, w: 1.8, extra: 'stroke-opacity=".7"' }))).join("");
+  const clear = (x, y) => !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 30) * k && y > b - 75 * k && y < b + (highOf(id) + 36) * k) && !(x < title[0] + 220 && y < title[1] + (live ? 70 : 44)) && !(card.y && x > card.x - 24 && y > card.y - 14) && Math.abs(y - legend[1]) > 16 && !(x < dock[0] + 150 * k && Math.abs(y - dock[1]) < 70 * k) && Math.hypot(x - boat[0], y - boat[1]) > 80 * k && Math.hypot(x - sky[0], y - sky[1]) > 52 * k && !extras.some(([, a, b]) => Math.hypot(x - a, y - b) < 30);
+  const scatter = (i) => [(i * 0.7548777) % 1, (i * 0.5698403) % 1];
+  const inside = Array.from({ length: Math.round((w * h) / 5200) }, (_, i) => (live ? [scatter(i + 1)[0] * (w - 40) + 20, scatter(i + 1)[1] * (h - 40) + 20] : [((i * 197 + 61) % (w - 40)) + 20, ((i * 331 + 97) % (h - 40)) + 20])).filter(([x, y]) => clear(x, y));
+  // On the map page the sea goes on to the edges of the window.
+  const beyond = Array.from({ length: live ? Math.round((w * h) / 900) : 0 }, (_, i) => [scatter(i)[0] * w * 2.4 - w * 0.7, scatter(i)[1] * h * 2.4 - h * 0.7]).filter(([x, y]) => x < -14 || x > w + 14 || y < -10 || y > h + 10);
+  const marks = [...inside, ...beyond].map(([x, y], i) => (c.night && i % 2 ? line([[x - 3, y], [x + 3, y]], { color: c.mark, w: 1.6 }) + line([[x, y - 3], [x, y + 3]], { color: c.mark, w: 1.6 }) : line([[x - 8, y], [x - 4, y - 4], [x, y], [x + 4, y - 4], [x + 8, y]], { soft: true, color: c.chalk, w: 1.8, extra: 'stroke-opacity=".7"' }))).join("");
   const creature = { fish: () => form(YELLOW, [[-9, 0], [-2, -6], [8, -3], [12, 0], [7, 4], [-2, 5]], { soft: true, w: 1.7 }) + form(YELLOW, [[-8, 0], [-16, -6], [-15, 6]], { w: 1.7 }) + dot(6, -1, 1.3), gull: () => (c.night ? "" : line([[-9, -3], [-4, -7], [0, 0], [5, -7], [10, -4]], { soft: true, color: c.chalk })) };
   const animals = extras.map(([kind, x, y]) => place([x, y], creature[kind](), k)).join("");
   const above = place(sky, c.night ? fill(YELLOW, [[4, -18], [-10, -13], [-15, 2], [-7, 15], [8, 17], [15, 9], [2, 7], [-4, -4]], { soft: true, dx: 0, dy: 0 }) : round(YELLOW, 0, 0, 14, 14, { color: c.chalk }) + Array.from({ length: 9 }, (_, i) => { const a = i * 0.7; return line([[Math.cos(a) * 20, Math.sin(a) * 20], [Math.cos(a) * 27, Math.sin(a) * 27]], { color: YELLOW, w: 2.4 }); }).join(""), k);
@@ -260,18 +278,27 @@ function draw(layout, c, id0) {
     const n = islands.get(id), rows = wrap(n.text, chars), [how, other] = n.dependsOn.length ? ["needs", n.dependsOn[0]] : ["used by", [...islands.values()].find((m) => m.dependsOn.includes(id))?.id];
     const right = id === MAIN ? `★ ${stars}` : other ? `${how} ${esc(islands.get(other).title)}` : "", end = 'text-anchor="end"';
     const body = (y) => line([[px - 2, y - 3], [px + n.title.length * 6, y - 5], [px + n.title.length * 12.5, y - 3]], { soft: true, color: YELLOW, w: 9 }) + write(px, y, 30, INK, esc(n.title)) + rows.map((row, j) => write(px, y + 25 + j * 20, 17.5, INK, esc(row))).join("");
+    const go = ([text, url], x, y) => `<a class="go" href="${url}"><rect x="${x - 8}" y="${y - 24}" width="${text.length * 7.4 + 14}" height="36" fill="transparent"/>${write(x, y, 18, BLUE, text)}${line([[x, y + 5], [x + text.length * 7.3, y + 4]], { color: BLUE, w: 1.8 })}</a>`;
+    const ways = (y) => (live ? [["Open on GitHub", REPO + id], SITES[id]].filter(Boolean).map((way, j) => go(way, px + j * 130, y + 34 + rows.length * 20)).join("") : ""), more = live ? 34 : 0, note = live ? `note" data-id="${id}" data-says="${esc(`${n.title}. ${n.text}`).replace(/"/g, "&quot;").replace(/\n/g, " ")}` : "";
     const sheet = (points) => form(PAPER, points, { w: 2.4, by: 1.3, dx: 4, dy: 4 }), left = card.x, far = card.x + card.w;
     if (card.y) {
-      const low = card.y + 78 + rows.length * 20;
-      return `<g class="a c${i}${i ? "" : " s"}">${sheet([[left, card.y], [far, card.y], [far, low], [left, low]])}${write(px, card.y + 26, 17, RED, esc(groups.get(n.domain).title.toLowerCase()))}${right && write(far - 20, card.y + 26, 17, INK, right, end)}${body(card.y + 57)}</g>`;
+      const low = card.y + 78 + rows.length * 20 + more;
+      return `<g class="${note || `a c${i}${i ? "" : " s"}`}">${sheet([[left, card.y], [far, card.y], [far, low], [left, low]])}${write(px, card.y + 26, 17, RED, esc(groups.get(n.domain).title.toLowerCase()))}${right && write(far - 20, card.y + 26, 17, INK, right, end)}${body(card.y + 57)}${ways(card.y + 57)}</g>`;
     }
     // On a phone the note opens beside the island Moru is on, and closes when Moru leaves.
-    const tall = 52 + rows.length * 20, [x, y] = at[id], under = y + (highOf(id) + 12) * k + (id === MAIN ? 46 : 38), over = y - 66 * k - 12 - tall, below = under + tall < h - 8, top = below ? under : over, low = top + tall;
+    const tall = 52 + rows.length * 20 + more, [x, y] = at[id], under = y + (highOf(id) + 12) * k + (id === MAIN ? 46 : 38), over = y - 66 * k - 12 - tall, below = under + tall < h - 8, top = below ? under : over, low = top + tall;
     const points = below ? [[left, top], [x - 9, top], [x, top - 12], [x + 9, top], [far, top], [far, low], [left, low]] : [[left, top], [far, top], [far, low], [x + 9, low], [x, low + 12], [x - 9, low], [left, low]];
-    return `<g class="a n${i}${i ? "" : " s"}">${sheet(points)}${right && write(far - 20, top + 30, 17, INK, right, end)}${body(top + 32)}</g>`;
+    return `<g class="${note || `a n${i}${i ? "" : " s"}`}">${sheet(points)}${right && write(far - 20, top + 30, 17, INK, right, end)}${body(top + 32)}${ways(top + 32)}</g>`;
   }).join("\n");
   const beam = c.night && activity.repos[MAIN].changed ? place([at[MAIN][0] + 2 * k, at[MAIN][1] - 116 * k], `<g transform="scale(1 .45)"><g class="beam" fill="${YELLOW}" fill-opacity=".2"><path d="M0 0L170 -38L176 34z"/><path d="M0 0L-172 -34L-168 38z"/></g></g>`) : "";
 
+  if (live) {
+    const size = Math.max(0.8, k * 0.94), hint = write(title[0] + 2, title[1] + 44, 17, c.mark, k < 1 ? "Tap an island" : "Pick an island, or click the sea");
+    const isle = ([id, picture]) => { const [x, y] = at[id], half = wideOf(id) * k, top = (id === MAIN ? 150 : 66) * k; return `<g class="isle" data-id="${id}" tabindex="0" role="button" aria-label="${esc(islands.get(id).title)}"><rect x="${r1(x - half)}" y="${r1(y - top)}" width="${r1(half * 2)}" height="${r1(top + (highOf(id) + 12) * k + 28)}" fill="transparent"/>${picture}<g class="off">${label(id, false)}</g><g class="on">${label(id, true)}</g></g>`; };
+    const seal = `<g id="moru" class="rest"><g transform="scale(${size})"><g class="turn"><g class="splash">${splash}</g><g class="land">${twice((n) => moru(n, false))}</g><g class="air">${moru(11, false)}</g><g class="swim"><g clip-path="url(#sea)"><g class="bob"><g transform="translate(0 8)">${moru(11, true)}</g></g></g>${twice(wavelet)}</g></g>${VOYAGE.map((id) => `<g class="prop" data-id="${id}">${twice((n) => (start(n), PROPS[id]()))}</g>`).join("")}</g></g>`;
+    const svg = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Stark's Atlas: a map of ${islands.size} projects"><style>${living.join("")}</style><defs><clipPath id="sea"><rect x="-70" y="-70" width="140" height="73"/></clipPath></defs>${marks}${animals}${route}<g id="under"></g>${bridges}${drawn.map(isle).join("")}<g class="still">${raft}${ship}${beam}${heading}${hint}${key}</g><g class="lamp" tabindex="0" role="button" aria-label="${c.night ? "Switch to day" : "Switch to night"}"><circle cx="${sky[0]}" cy="${sky[1]}" r="30" fill="transparent"/>${above}</g>${cards}<g id="over">${seal}</g></svg>`;
+    return { ...chart, h, sea: c.sea, svg };
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>A small sea of Stark's projects</title>
 <!-- Lettering: Gamja Flower, Copyright (c) YoonDesign Inc., SIL Open Font License 1.1: https://openfontlicense.org, full text in gamja-flower-OFL.txt. The drawing itself is original. -->
 <style>${css.join("")}</style>
@@ -288,3 +315,14 @@ ${walker}
 
 for (const [size, layout] of Object.entries(LAYOUTS))
   for (const [theme, colors] of Object.entries(THEMES)) writeFileSync(new URL(`${size}-${theme}.svg`, here), draw(layout, colors));
+
+if (process.argv[2]) {
+  const out = new URL(`${process.argv[2]}/`, `file://${process.cwd()}/`);
+  mkdirSync(out, { recursive: true });
+  cpSync(new URL("../site/", here), out, { recursive: true });
+  for (const file of ["shore.mjs", "gamja-flower.woff2", "gamja-flower-OFL.txt"]) cpSync(new URL(file, here), new URL(file, out));
+  edge = "";
+  writeFileSync(new URL("moru.svg", out), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -62 96 96">${moru(11, false)}</svg>`);
+  for (const [size, layout] of Object.entries({ wide: LAYOUTS.wide, narrow: TALL }))
+    for (const [theme, colors] of Object.entries(THEMES)) writeFileSync(new URL(`${size}-${theme}.json`, out), JSON.stringify(draw(layout, colors, true)));
+}

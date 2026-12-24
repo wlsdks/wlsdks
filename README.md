@@ -1,16 +1,16 @@
 ## I build tools for people who hand their work to AI agents
 
-<p>
+<p><a href="https://wlsdks.github.io/wlsdks/">
   <picture>
     <source media="(max-width: 480px) and (prefers-color-scheme:dark)" srcset="map/narrow-night.svg" />
     <source media="(max-width: 480px)" srcset="map/narrow-day.svg" />
     <source media="(prefers-color-scheme: dark)" srcset="map/wide-night.svg" />
     <img src="map/wide-day.svg" width="100%" alt="A pen sketch of a sea with Stark's projects. Each project is an island with its own landmark; Ontology Atlas is the largest, with a lighthouse, and the crates on the raft beside it count the changes merged on each of the last seven days. A boat carries the latest release. Moru, a small seal, swims from island to island while a card describes each one." />
   </picture>
-</p>
+</a></p>
 <!-- Keep "prefers-color-scheme:dark" without a space in the phone line. For readers who fix a dark theme, GitHub rewrites every source that has the space to match always, and desktops then get the phone picture. -->
 
-**Go ashore:** [Ontology Atlas](https://github.com/wlsdks/ontology-atlas) · [LoopRelay](https://github.com/wlsdks/looprelay) · [Framo](https://github.com/wlsdks/framo) · [DoranDoran](https://github.com/wlsdks/dorandoran) · [Dockline](https://github.com/wlsdks/dockline) · [Reactor](https://github.com/wlsdks/reactor) · [gRPC example](https://github.com/wlsdks/grpc-server-example) · [Stark Bank](https://github.com/wlsdks/stark-bank) · [Shoot](https://github.com/wlsdks/shoot) · [Muse](https://github.com/wlsdks/muse-agent) · [AttuneGraph](https://github.com/wlsdks/attunegraph)
+**[Open the map](https://wlsdks.github.io/wlsdks/)** and send Moru to any island, or go straight ashore: [Ontology Atlas](https://github.com/wlsdks/ontology-atlas) · [LoopRelay](https://github.com/wlsdks/looprelay) · [Framo](https://github.com/wlsdks/framo) · [DoranDoran](https://github.com/wlsdks/dorandoran) · [Dockline](https://github.com/wlsdks/dockline) · [Reactor](https://github.com/wlsdks/reactor) · [gRPC example](https://github.com/wlsdks/grpc-server-example) · [Stark Bank](https://github.com/wlsdks/stark-bank) · [Shoot](https://github.com/wlsdks/shoot) · [Muse](https://github.com/wlsdks/muse-agent) · [AttuneGraph](https://github.com/wlsdks/attunegraph)
 
 ## [Ontology Atlas](https://github.com/wlsdks/ontology-atlas)
 

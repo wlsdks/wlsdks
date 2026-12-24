@@ -5,7 +5,7 @@ on:
     - cron: "20 0 * * *"
   workflow_dispatch:
   push:
-    paths: ["atlas/**", "map/*.mjs", ".github/workflows/map.yml"]
+    paths: ["atlas/**", "map/*.mjs", "site/**", ".github/workflows/map.yml"]
 
 permissions:
   contents: write
@@ -21,7 +21,10 @@ jobs:
       - run: node map/activity.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: node map/draw.mjs
+      - run: node map/draw.mjs _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
       - name: Commit the map if it changed
         run: |
           git diff --quiet && exit 0
@@ -29,3 +32,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "chore: redraw the map with the last seven days"
           git push
+
+  publish:
+    needs: draw
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

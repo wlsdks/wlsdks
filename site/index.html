@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stark’s Atlas</title>
+<meta name="description" content="A small hand-drawn sea of Stark's projects. Pick an island and Moru the seal swims there.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#3d6fe3">
+<link rel="icon" href="moru.svg" type="image/svg+xml">
+<!-- Lettering: Gamja Flower, Copyright (c) YoonDesign Inc., SIL Open Font License 1.1, full text in gamja-flower-OFL.txt -->
+<link rel="preload" href="gamja-flower.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Gamja Flower"; src: url(gamja-flower.woff2) format("woff2"); font-display: block; }
+html { background: #3d6fe3; }
+@media (prefers-color-scheme: dark) { html { background: #27337c; } }
+body { margin: 0; position: fixed; inset: 0; overflow: hidden; color: #fff8e6; font: 20px/1.4 "Gamja Flower", ui-rounded, "Comic Sans MS", sans-serif; }
+main { height: 100%; box-sizing: border-box; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); overflow: hidden; }
+main svg { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+main text { font-family: inherit; }
+noscript, .trouble { display: block; padding: 24px; }
+a { color: inherit; }
+.isle, .lamp, .go { cursor: pointer; outline: none; }
+.isle .on, .isle:is(:hover, :focus-visible, .here) .off { visibility: hidden; }
+.isle:is(:hover, :focus-visible, .here) .on { visibility: visible; }
+.lamp:focus-visible circle, .go:focus-visible rect { stroke: #f2583e; stroke-width: 2.5; stroke-dasharray: 6 5; }
+.still, #moru { pointer-events: none; }
+.note, .prop, .splash, .land, .air, .swim { visibility: hidden; }
+.note.open, .prop.held, .rest .land, .hop .air, .afloat .swim, .wet .splash { visibility: visible; }
+.said { position: absolute; top: 0; margin: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (hover: none) { .isle:hover:not(.here, :focus-visible) .on { visibility: hidden; } .isle:hover:not(.here, :focus-visible) .off { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { main * { animation: none !important; } }
+</style>
+</head>
+<body>
+<main></main>
+<p class="said" aria-live="polite"></p>
+<noscript>The map needs JavaScript. All the projects are at <a href="https://github.com/wlsdks">github.com/wlsdks</a>.</noscript>
+<script type="module" src="sea.js"></script>
+</body>
+</html>

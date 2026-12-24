@@ -1,11 +1,11 @@
-<a href="https://ontologyatlas.com/en/">
+<p><a href="https://ontologyatlas.com/en/">
   <picture>
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="map/narrow-dark.svg" />
     <source media="(max-width: 600px)" srcset="map/narrow-light.svg" />
     <source media="(prefers-color-scheme: dark)" srcset="map/wide-dark.svg" />
     <img src="map/wide-light.svg" width="100%" alt="A map of Stark's projects in three groups: agent tools, apps and a game, and server projects. A small seal walks along the lines and a panel describes each project it reaches, starting with Ontology Atlas." />
   </picture>
-</a>
+</a></p>
 
 I'm Stark, in Seoul. I build tools for people who hand their work to AI agents. The main one is **Ontology Atlas**.
 
@@ -23,13 +23,11 @@ A desktop app where you and your agent keep one map of your code, as Markdown fi
 
 ## Also on the map
 
-| | |
-|---|---|
-| [Muse](https://github.com/wlsdks/muse-agent) | An assistant that remembers what you left unfinished and asks before it acts |
-| [LoopRelay](https://github.com/wlsdks/looprelay) | Picks a long Codex or Claude Code session back up with its evidence intact |
-| [Reactor](https://github.com/wlsdks/reactor) | One place to govern a company's agents, tools and approvals |
-| [Framo](https://wlsdks.github.io/framo/) | Fill in the blanks, get an HTML presentation with motion |
-| [Dockline](https://github.com/wlsdks/dockline) | A team FPS in Godot, with bots and a zombie mode |
+- **[Muse](https://github.com/wlsdks/muse-agent)**: An assistant that remembers what you left unfinished and asks before it acts
+- **[LoopRelay](https://github.com/wlsdks/looprelay)**: Picks a long Codex or Claude Code session back up with its evidence intact
+- **[Reactor](https://github.com/wlsdks/reactor)**: One place to govern a company's agents, tools and approvals
+- **[Framo](https://wlsdks.github.io/framo/)**: Fill in the blanks, get an HTML presentation with motion
+- **[Dockline](https://github.com/wlsdks/dockline)**: A team FPS in Godot, with bots and a zombie mode
 
 ## This profile is an Atlas folder
 

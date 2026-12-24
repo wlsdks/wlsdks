@@ -5,7 +5,7 @@ on:
     - cron: "20 0 * * *"
   workflow_dispatch:
   push:
-    paths: ["atlas/**", "map/*.mjs", "map/moru.json", ".github/workflows/map.yml"]
+    paths: ["atlas/**", "map/*.mjs", ".github/workflows/map.yml"]
 
 permissions:
   contents: write

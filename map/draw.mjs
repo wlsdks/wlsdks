@@ -1,53 +1,51 @@
-// Draws the profile as a sea chart: one island for each project in ../atlas, and Moru swimming between them.
+// Draws the profile as a small sea: one island for each project in ../atlas, and Moru swimming between them.
 // Counts come from activity.json. Run: node map/draw.mjs
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const here = new URL("./", import.meta.url);
 const vault = new URL("../atlas/", here);
+const font = readFileSync(new URL("fredoka.woff2", here)).toString("base64"); // Fredoka, SIL Open Font License: fredoka-OFL.txt
 const activity = JSON.parse(readFileSync(new URL("activity.json", here), "utf8"));
-const moru = JSON.parse(readFileSync(new URL("moru.json", here), "utf8"));
 
 const key = (slug) => slug.split("/").pop();
 const read = (file) => {
   const [, head, body] = readFileSync(new URL(file, vault), "utf8").split(/^---$/m);
   const field = (name) => head.match(new RegExp(`^${name}: (.+)$`, "m"))?.[1];
   const list = (name) => (field(name) ?? "[]").slice(1, -1).split(", ").filter(Boolean).map(key);
-  return { file, id: key(field("slug")), title: field("title"), domain: field("domain") && key(field("domain")), dependsOn: list("dependencies"), text: body.trim().split("\n\n")[0] };
+  return { id: key(field("slug")), title: field("title"), domain: field("domain") && key(field("domain")), dependsOn: list("dependencies"), text: body.trim().split("\n\n")[0] };
 };
 const folder = (name) => new Map(readdirSync(new URL(`${name}/`, vault)).filter((f) => f.endsWith(".md")).map((f) => read(`${name}/${f}`)).map((n) => [n.id, n]));
-const seas = folder("domains"), islands = folder("capabilities");
+const groups = folder("domains"), islands = folder("capabilities");
 
 const MAIN = "ontology-atlas";
 const VOYAGE = [MAIN, "reactor", "looprelay", "framo", "dorandoran", "dockline", "shoot", "stark-bank", "grpc-server-example", "attunegraph", "muse-agent"];
 const LAYOUTS = {
   wide: {
-    w: 846, h: 630, unit: 7, panel: { x: 588, y: 366, w: 230, h: 234 }, compass: [66, 548], legend: [122, 540], title: [36, 58], ship: [66, 292],
-    at: { [MAIN]: [236, 172], reactor: [392, 256], looprelay: [410, 104], framo: [552, 96], dorandoran: [716, 112], dockline: [670, 256], shoot: [528, 300], "stark-bank": [470, 418], "grpc-server-example": [446, 554], attunegraph: [268, 398], "muse-agent": [92, 382] },
-    seas: { "agent-tools": [212, 318], "apps-and-games": [626, 182], "server-projects": [398, 344] },
+    w: 846, h: 640, unit: 10, card: { x: 586, y: 376, w: 228, h: 232 }, title: [38, 66], boat: [78, 444], legend: [40, 606, 1],
+    at: { [MAIN]: [244, 262], reactor: [444, 264], looprelay: [430, 116], framo: [580, 112], dorandoran: [736, 130], dockline: [724, 276], shoot: [584, 262], "stark-bank": [506, 404], "grpc-server-example": [462, 548], attunegraph: [330, 446], "muse-agent": [186, 498] },
+    clouds: [[338, 58, 1], [664, 196, 0.7], [54, 160, 0.75], [800, 340, 0.8]],
   },
   narrow: {
-    w: 390, h: 1056, unit: 6, panel: { x: 24, y: 836, w: 342, h: 196 }, compass: [62, 778], legend: [112, 758], title: [28, 50], ship: [58, 236],
-    at: { [MAIN]: [226, 136], reactor: [312, 268], looprelay: [198, 330], framo: [318, 392], dorandoran: [196, 446], dockline: [316, 512], shoot: [192, 572], "stark-bank": [312, 632], "grpc-server-example": [186, 690], attunegraph: [70, 510], "muse-agent": [72, 372] },
-    seas: {},
+    w: 390, h: 1100, unit: 8.6, card: { x: 22, y: 884, w: 346, h: 194 }, title: [26, 56], boat: [62, 366], legend: [30, 818, 0],
+    at: { [MAIN]: [226, 216], reactor: [318, 346], looprelay: [200, 408], framo: [320, 466], dorandoran: [198, 524], dockline: [318, 584], shoot: [198, 640], "stark-bank": [318, 702], "grpc-server-example": [228, 764], attunegraph: [74, 616], "muse-agent": [74, 486] },
+    clouds: [[336, 70, 0.8], [52, 132, 0.6], [62, 734, 0.7]],
   },
 };
 const THEMES = {
-  day: { sea: "#bccbf2", deep: "#c6d3f6", shoal: "#d6e1fb", foam: "#ffffff", wave: "#93a6de", route: "#7486c8", frame: "#39406f", ink: "#1d2140", soft: "#525a86", name: "#fbfbff", nameInk: "#1d2140", seaName: "#7f90cd", on: "#4d58c4", card: "#fbfbff", edge: "#a9b7e4", light: 1, window: "#50569c", beam: 0 },
-  night: { sea: "#0e1130", deep: "#141842", shoal: "#1c2256", foam: "#5a63b0", wave: "#2f3670", route: "#525ba4", frame: "#8d94d6", ink: "#f4f2ea", soft: "#abb0dc", name: "#1a1e45", nameInk: "#d9dbf3", seaName: "#4a5296", on: "#a5abff", card: "#151939", edge: "#343b78", light: 0.68, window: "#ffe2a0", beam: 0.13 },
+  day: { sea: "#c4e6f8", deep: "#cfecfa", shoal: "#e0f5fd", foam: "#ffffff", ink: "#33345c", soft: "#74769f", pill: "#ffffff", on: "#7a72ea", onInk: "#ffffff", card: "#ffffff", dot: "#ffffff", cloud: "#ffffff", drop: "#6f9cc4", night: 0, window: "#8fc7f2" },
+  night: { sea: "#292a63", deep: "#2e3070", shoal: "#383b84", foam: "#7f86dd", ink: "#ffffff", soft: "#b9bcf0", pill: "#3c3f8c", on: "#ffd27a", onInk: "#33345c", card: "#34367c", dot: "#8b90e0", cloud: "#4c50a3", drop: "#14143c", night: 0.2, window: "#ffe08f" },
 };
-const PAINT = { sand: "#f6e3bd", grass: "#9cc79a", trunk: "#a5785a", wall: "#fff6e6", stone: "#c3c5d3", roof: "#6d73d2", coral: "#ee8d84", dark: "#50569c", wood: "#cf9f74", gold: "#f2c46d", teal: "#3fbfae" };
-
-// The chart is redrawn every day, so the islands follow the seasons in Seoul.
-const SEASON = ["winter", "spring", "summer", "autumn"][Math.floor((Number(activity.drawn.slice(5, 7)) % 12) / 3)];
-const CLIFF = { dockline: "#8f94b0", reactor: "#85809f", dorandoran: "#cfa36d", attunegraph: "#7c93a8" };
-const LEAF = { winter: "#5f967c", spring: "#f0a9bd", summer: "#5fa37b", autumn: "#e0934f" }[SEASON];
-const TUFT = { winter: "#fbfcff", spring: "#f3bccb", summer: "#86b888", autumn: "#d9b36a" }[SEASON];
-const GROUND = { dockline: "#b4b8cc", reactor: "#a9a3bd", dorandoran: "#eccb93", "stark-bank": "#b9cf98", attunegraph: "#86bdb0", "grpc-server-example": "#a8c78c" };
+const SEASON = ["winter", "spring", "summer", "autumn"][Math.floor((Number(activity.drawn.slice(5, 7)) % 12) / 3)]; // redrawn daily, so it follows Seoul
+const WINTER = SEASON === "winter";
+const LEAF = { winter: ["#8fd0b4", "#a6dcc0"], spring: ["#ffb9cf", "#ffcbd9"], summer: ["#7ccf97", "#9adf9f"], autumn: ["#ffb56b", "#ffcf7d"] }[SEASON];
+const C = { sand: "#ffeccb", sandSide: "#f5cfa5", grass: "#bfe9b6", grassSide: "#93d2a4", hill: "#d3f2c2", white: "#fffaf3", lilac: "#a59cf5", pink: "#ff9fae", butter: "#ffd67f", mint: "#7ed8c3", sky: "#8fc7ff", peach: "#ffc09a", wood: "#e0a878", stone: "#e4e2f0", snow: "#ffffff", dark: "#5c5a94" };
+const GROUND = { dockline: ["#dcdff2", "#b7bbdd"], reactor: ["#d9d2f5", "#b5aae0"], dorandoran: ["#ffe0a8", "#f0bd84"], attunegraph: ["#b5ead9", "#85cdbd"] };
 
 const r1 = (n) => Math.round(n * 10) / 10;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mix = (a, b, t) => "#" + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+const hash = (text) => [...text].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
 function wrap(text, max) {
   const lines = [""];
@@ -59,349 +57,264 @@ function wrap(text, max) {
   return lines;
 }
 
-// Solid shapes on a 2:1 grid: x runs down to the right, y down to the left, z up.
-function solids(unit, c) {
-  const at = (x, y, z) => `${r1((x - y) * unit)} ${r1(((x + y) * unit) / 2 - z * unit)}`;
-  const face = (color, shade, ...points) => `<path fill="${mix("#13174a", mix(color, "#2a2f6b", shade), c.light)}" d="M${points.map((p) => at(...p)).join("L")}z"/>`;
-  const flat = (color, ...points) => `<path fill="${color}" d="M${points.map((p) => at(...p)).join("L")}z"/>`;
-  const box = (color, x, y, z, w, d, h) =>
-    face(color, 0.16, [x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]) +
-    face(color, 0.34, [x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]) +
-    face(color, 0, [x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]);
-  const gable = (color, x, y, z, w, d, h) =>
-    face(color, 0.05, [x - 0.2, y + d + 0.2, z], [x + w + 0.2, y + d + 0.2, z], [x + w + 0.2, y + d / 2, z + h], [x - 0.2, y + d / 2, z + h]) +
-    (SEASON === "winter" ? face(TUFT, 0, [x - 0.2, y + d * 0.8, z + h * 0.45], [x + w * 0.3, y + d * 0.86, z + h * 0.34], [x + w * 0.6, y + d * 0.76, z + h * 0.52], [x + w + 0.2, y + d * 0.82, z + h * 0.42], [x + w + 0.2, y + d / 2, z + h], [x - 0.2, y + d / 2, z + h]) : "") +
-    face(color, 0.34, [x + w + 0.2, y - 0.2, z], [x + w + 0.2, y + d + 0.2, z], [x + w + 0.2, y + d / 2, z + h]);
-  const spire = (color, x, y, z, w, h) =>
-    face(color, 0.05, [x, y + w, z], [x + w, y + w, z], [x + w / 2, y + w / 2, z + h]) + face(color, 0.34, [x + w, y, z], [x + w, y + w, z], [x + w / 2, y + w / 2, z + h]);
-  const windowLeft = (x, y, z, w = 0.6, h = 0.7) => flat(c.window, [x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]);
-  const windowRight = (x, y, z, w = 0.6, h = 0.7) => flat(c.window, [x, y, z], [x, y + w, z], [x, y + w, z + h], [x, y, z + h]);
-  const night = c.light < 1;
-  // Light comes from the left, so shadows fall to the right.
-  const shade = (x, y, w, d, h, z) => {
-    const long = Math.min(h * 0.45, 1.8), up = long * 0.35;
-    return `<path fill="#1b1e4d" fill-opacity="${night ? 0.3 : 0.2}" d="M${[[x, y + d], [x + w, y + d], [x + w + long, y + d - up], [x + w + long, y - up], [x + long, y - up], [x, y]].map((p) => at(...p, z)).join("L")}z"/>`;
+// Soft toy shapes on a 2:1 grid: x runs down to the right, y down to the left, z up. Light comes from the left.
+function toys(u, c) {
+  const tone = (color, dark = 0) => mix(mix(color, "#8a78cf", dark), "#3a2f9a", c.night);
+  const xy = (x, y, z) => [r1((x - y) * u), r1(((x + y) * u) / 2 - z * u)];
+  const pt = (...p) => xy(...p).join(" ");
+  const poly = (fill, points, soft = 2) => `<path fill="${fill}" stroke="${fill}" stroke-width="${soft}" stroke-linejoin="round" d="M${points.map((p) => pt(...p)).join("L")}z"/>`;
+  const oval = (fill, x, y, z, r, extra = "") => { const [a, b] = xy(x, y, z); return `<ellipse cx="${a}" cy="${b}" rx="${r1(r * u * 1.414)}" ry="${r1(r * u * 0.707)}" fill="${fill}" ${extra}/>`; };
+  const shade = (x, y, z, r) => oval("#5a4fa8", x + r * 0.35, y - r * 0.2, z, r * 1.12, 'fill-opacity=".16"');
+  const glow = (x, y, z, r) => (c.night ? oval("#ffe08f", x, y, z, r, 'fill-opacity=".22"') : "");
+  const box = (color, x, y, z, w, d, h, soft = 2.5) =>
+    poly(tone(color, 0.1), [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], soft) +
+    poly(tone(color, 0.27), [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], soft) +
+    poly(tone(color), [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], soft);
+  // A round pillar that may narrow towards the top.
+  const drum = (color, x, y, z, r, h, top = r, lid = color) => {
+    const [a, b] = xy(x, y, z), R = r1(r * u * 1.414), T = r1(top * u * 1.414), H = r1(h * u), k = 0.35, e = Math.sqrt(1 - k * k) / 2;
+    return `<path fill="${tone(color, 0.05)}" d="M${r1(a - R)} ${b}A${R} ${R / 2} 0 0 0 ${r1(a + R)} ${b}L${r1(a + T)} ${r1(b - H)}H${r1(a - T)}z"/>` +
+      `<path fill="${tone(color, 0.24)}" d="M${r1(a + R * k)} ${r1(b + R * e)}A${R} ${R / 2} 0 0 0 ${r1(a + R)} ${b}L${r1(a + T)} ${r1(b - H)}L${r1(a + T * k)} ${r1(b - H + T * e)}z"/>` +
+      `<ellipse cx="${a}" cy="${r1(b - H)}" rx="${T}" ry="${r1(T / 2)}" fill="${tone(lid)}"/>`;
   };
-  const glow = (x, y, w, d, z) => (night ? `<path fill="#ffd98a" fill-opacity=".3" d="M${[[x, y], [x + w, y], [x + w + d * 0.3, y + d], [x - d * 0.3, y + d]].map((p) => at(...p, z)).join("L")}z"/>` : "");
-  const snow = SEASON === "winter";
-  const layer = (color, x, y, z, w, h) => spire(color, x, y, z, w, h);
-  const pine = (x, y, z, k = 1) => shade(x + 0.2, y + 0.2, k, k, 2 * k, z) + box(PAINT.trunk, x + 0.5 * k, y + 0.5 * k, z, 0.4 * k, 0.4 * k, 0.6 * k) +
-    [0, 1, 2].map((i) => layer(snow && i ? mix(LEAF, "#ffffff", 0.3 + i * 0.25) : i ? mix(LEAF, "#ffffff", 0.1 * i) : LEAF, x + i * 0.18 * k, y + i * 0.18 * k, z + (0.5 + i * 0.85) * k, (1.5 - i * 0.36) * k, 1.4 * k)).join("");
-  const bush = (x, y, z, k = 1) => shade(x, y, k, k, 0.7 * k, z) + box(LEAF, x, y, z, k, k, 0.6 * k) + box(snow ? "#fbfcff" : mix(LEAF, "#ffffff", 0.18), x + 0.15 * k, y + 0.15 * k, z + 0.6 * k, 0.7 * k, 0.7 * k, 0.25 * k);
-  const palm = (x, y, z, k = 1) => shade(x, y, 0.8, 0.8, 2 * k, z) + [0, 1, 2, 3].map((i) => box(PAINT.trunk, x + 0.3 + i * 0.1, y + 0.3, z + i * 0.75 * k, 0.35, 0.35, 0.75 * k)).join("") +
-    [[-1.2, 0.2], [0.2, -1.2], [1.4, 0.3], [0.3, 1.4]].map(([dx, dy]) => face(LEAF === "#f0a9bd" || LEAF === "#e0934f" ? "#6fae80" : LEAF, dx > 0 ? 0.2 : 0, [x + 0.75, y + 0.35, z + 3.3 * k], [x + 0.75 + dx * 0.6 - dy * 0.25, y + 0.35 + dy * 0.6 + dx * 0.25, z + 3.4 * k], [x + 0.75 + dx * 1.2, y + 0.35 + dy * 1.2, z + 2.5 * k], [x + 0.75 + dx * 0.6 + dy * 0.25, y + 0.35 + dy * 0.6 - dx * 0.25, z + 3.2 * k])).join("");
-  const doorLeft = (x, y, z) => face(PAINT.dark, 0, [x, y, z], [x + 0.7, y, z], [x + 0.7, y, z + 1.1], [x, y, z + 1.1]);
-  const house = (x, y, z, w, d, h, roof, chimney = false) => shade(x, y, w, d, h + 1, z) + glow(x + 0.1, y + d, w, 0.9, z) + box(PAINT.stone, x - 0.08, y - 0.08, z, w + 0.16, d + 0.16, 0.2) + box(PAINT.wall, x, y, z + 0.2, w, d, h) +
-    windowLeft(x + w * 0.12, y + d, z + 0.6, w * 0.26, 0.6) + doorLeft(x + w * 0.52, y + d, z + 0.2) + windowRight(x + w, y + d * 0.35, z + 0.6, d * 0.3, 0.6) +
-    face(PAINT.wall, 0.34, [x + w, y, z + h + 0.2], [x + w, y + d, z + h + 0.2], [x + w, y + d / 2, z + h + 0.2 + d * 0.6]) + (chimney ? box(PAINT.stone, x + 0.4, y + 0.3, z + h, 0.5, 0.5, d * 0.6 + 0.7) : "") + gable(roof, x, y, z + h + 0.2, w, d, d * 0.6);
-  const steps = (x, y, z, w = 1.4) => [2, 1, 0].map((i) => box(PAINT.stone, x, y + (2 - i) * 0.4, z, w, 0.4, (i + 1) * 0.28)).join("");
-  const tent = (x, y, z) => shade(x, y, 2.4, 1.6, 1.4, z) + face("#fff6e6", 0.02, [x, y + 1.7, z], [x + 2.4, y + 1.7, z], [x + 2.4, y + 0.85, z + 1.8], [x, y + 0.85, z + 1.8]) + face(PAINT.roof, 0, [x + 0.6, y + 1.7, z], [x + 1.2, y + 1.7, z], [x + 1.2, y + 0.85, z + 1.8], [x + 0.6, y + 0.85, z + 1.8]) + face("#fff6e6", 0.34, [x + 2.4, y, z], [x + 2.4, y + 1.7, z], [x + 2.4, y + 0.85, z + 1.8]);
-  const smoke = (x, y, z, k = 1) => {
-    const [sx, sy] = at(x, y, z).split(" ").map(Number);
-    return `<g transform="translate(${sx} ${sy})" fill="${night ? "#8389c4" : "#ffffff"}">${[0, 1, 2].map((i) => `<path class="puff" style="animation-delay:${-i * 1.2}s" d="M${-3 * k} ${-3 * k}h${6 * k}v${6 * k}h${-6 * k}z"/>`).join("")}</g>`;
+  const dome = (color, x, y, z, r, h, gloss = true) => {
+    const [a, b] = xy(x, y, z), R = r1(r * u * 1.414), H = r1(h * u * 1.33 + R * 0.1);
+    return `<path fill="${tone(color)}" d="M${r1(a - R)} ${b}A${R} ${R / 2} 0 0 0 ${r1(a + R)} ${b}C${r1(a + R)} ${r1(b - H)} ${r1(a - R)} ${r1(b - H)} ${r1(a - R)} ${b}z"/>` +
+      `<path fill="${tone(color, 0.2)}" d="M${r1(a + R * 0.2)} ${r1(b + R * 0.49)}A${R} ${R / 2} 0 0 0 ${r1(a + R)} ${b}C${r1(a + R)} ${r1(b - H * 0.62)} ${r1(a + R * 0.55)} ${r1(b - H * 0.72)} ${r1(a + R * 0.42)} ${r1(b - H * 0.69)}C${r1(a + R * 0.75)} ${r1(b - H * 0.3)} ${r1(a + R * 0.6)} ${r1(b + R * 0.2)} ${r1(a + R * 0.2)} ${r1(b + R * 0.49)}z"/>` +
+      (gloss ? `<ellipse cx="${r1(a - R * 0.45)}" cy="${r1(b - H * 0.42)}" rx="${r1(R * 0.16)}" ry="${r1(R * 0.24)}" transform="rotate(28 ${r1(a - R * 0.45)} ${r1(b - H * 0.42)})" fill="#fff" fill-opacity="${c.night ? 0.25 : 0.55}"/>` : "");
   };
-  const ring = (x, y, z, size) => {
-    const [sx, sy] = at(x, y, z).split(" ").map(Number), k = size * unit;
-    return `<path d="M${r1(sx - k)} ${sy}l${r1(k)} ${r1(-k / 2)}l${r1(k)} ${r1(k / 2)}l${r1(-k)} ${r1(k / 2)}z" fill="none" stroke="${c.on}" stroke-width="1.5"/>`;
+  const cone = (color, x, y, z, r, h) => {
+    const [a, b] = xy(x, y, z), R = r1(r * u * 1.414), H = r1(h * u), t = R * 0.16;
+    return `<path fill="${tone(color)}" d="M${r1(a - R)} ${b}A${R} ${R / 2} 0 0 0 ${r1(a + R)} ${b}L${r1(a + t)} ${r1(b - H)}Q${a} ${r1(b - H - 4)} ${r1(a - t)} ${r1(b - H)}z"/><path fill="${tone(color, 0.2)}" d="M${r1(a + R * 0.25)} ${r1(b + R * 0.48)}A${R} ${R / 2} 0 0 0 ${r1(a + R)} ${b}L${r1(a + t)} ${r1(b - H)}z"/>`;
   };
-  const block = (x, y, w, d) => Array.from({ length: w * d }, (_, i) => [x + (i % w), y + Math.floor(i / w)]);
-
-  // Ground is drawn in whole rows, which keeps the file small.
-  const rows = (tiles, z) => {
-    const has = new Set(tiles.map(String));
-    return tiles.filter(([x, y]) => !has.has(`${x - 1},${y}`)).map(([x, y]) => {
-      let end = x + 1;
-      while (has.has(`${end},${y}`)) end++;
-      return `M${[[x, y], [end, y], [end, y + 1], [x, y + 1]].map((p) => at(...p, z)).join("L")}z`;
-    }).join("");
+  const ball = (color, x, y, z, r) => {
+    const [a, b] = xy(x, y, z), R = r1(r * u);
+    return `<circle cx="${a}" cy="${b}" r="${R}" fill="${tone(color, 0.18)}"/><path fill="${tone(color)}" d="M${r1(a - R)} ${b}A${R} ${R} 0 0 1 ${r1(a + R * 0.75)} ${r1(b - R * 0.66)}A${r1(R * 1.25)} ${r1(R * 1.25)} 0 0 1 ${r1(a - R * 0.5)} ${r1(b + R * 0.86)}A${R} ${R} 0 0 1 ${r1(a - R)} ${b}z"/><circle cx="${r1(a - R * 0.4)}" cy="${r1(b - R * 0.4)}" r="${r1(R * 0.18)}" fill="#fff" fill-opacity="${c.night ? 0.3 : 0.65}"/>`;
   };
-  const slab = (tiles, color, z, h, cliff = color) => {
-    const has = new Set(tiles.map(String)), left = [], right = [];
-    for (const [x, y] of tiles) {
-      if (!has.has(`${x},${y + 1}`)) left.push(`M${[[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + h], [x, y + 1, z + h]].map((p) => at(...p)).join("L")}z`);
-      if (!has.has(`${x + 1},${y}`)) right.push(`M${[[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + h], [x + 1, y, z + h]].map((p) => at(...p)).join("L")}z`);
-    }
-    const tone = (paint, dark) => mix("#13174a", mix(paint, "#2a2f6b", dark), c.light), top = tone(color, 0);
-    return `<path fill="${tone(cliff, 0.18)}" d="${left.join("")}"/><path fill="${tone(cliff, 0.36)}" d="${right.join("")}"/><path fill="${top}" stroke="${top}" stroke-width=".5" d="${rows(tiles, z + h)}"/>`;
-  };
-  const patches = (tiles, color, z) => {
-    const top = mix("#13174a", color, c.light);
-    return `<path fill="${top}" stroke="${top}" stroke-width=".5" d="${rows(tiles, z)}"/>`;
-  };
-  const water = (id, size, paint) => {
-    const seed = hash(id), points = Array.from({ length: 40 }, (_, i) => {
-      const turn = (i / 40) * Math.PI * 2 - Math.PI, far = size + coast(seed, turn);
-      return at(far * Math.cos(turn), far * Math.sin(turn), 0).split(" ").map(Number);
+  const roof = (color, x, y, z, w, d, h) =>
+    poly(tone(color), [[x - 0.2, y + d + 0.2, z], [x + w + 0.2, y + d + 0.2, z], [x + w + 0.2, y + d / 2, z + h], [x - 0.2, y + d / 2, z + h]], 4) +
+    (WINTER ? poly(tone(C.snow), [[x - 0.15, y + d * 0.72, z + h * 0.62], [x + w * 0.35, y + d * 0.84, z + h * 0.4], [x + w * 0.7, y + d * 0.72, z + h * 0.62], [x + w + 0.15, y + d * 0.8, z + h * 0.46], [x + w + 0.2, y + d / 2, z + h], [x - 0.2, y + d / 2, z + h]], 4) : "");
+  const pane = (x, y, z, w, h) => poly(c.window, [[x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]], 1.6);
+  const house = (color, x, y, z, w = 2.2, d = 2, h = 1.5) => shade(x + w / 2, y + d / 2, z, w * 0.62) + glow(x + w * 0.4, y + d + 0.5, z, w * 0.55) + box(C.white, x, y, z, w, d, h) +
+    poly(tone(C.white, 0.27), [[x + w, y, z + h], [x + w, y + d, z + h], [x + w, y + d / 2, z + h + d * 0.55]]) + pane(x + w * 0.16, y + d + 0.03, z + 0.55, w * 0.26, 0.6) + poly(tone(color, 0.15), [[x + w * 0.58, y + d + 0.03, z + 0.1], [x + w * 0.84, y + d + 0.03, z + 0.1], [x + w * 0.84, y + d + 0.03, z + 1.05], [x + w * 0.58, y + d + 0.03, z + 1.05]], 1.6) + roof(color, x, y, z + h, w, d, d * 0.55);
+  const tree = (x, y, z, k = 1, leaf = 0) => shade(x, y, z, 0.6 * k) + drum(C.wood, x, y, z, 0.13 * k, 0.8 * k) + ball(LEAF[leaf], x, y, z + 1.45 * k, 0.85 * k) + (WINTER ? cap(x, y, z + 1.45 * k, 0.85 * k) : "");
+  const cap = (x, y, z, r) => { const [a, b] = xy(x, y, z), R = r * u; return `<path fill="${tone(C.snow)}" d="M${r1(a - R * 0.88)} ${r1(b - R * 0.46)}A${r1(R)} ${r1(R)} 0 0 1 ${r1(a + R * 0.88)} ${r1(b - R * 0.46)}Q${r1(a + R * 0.6)} ${r1(b - R * 0.1)} ${r1(a + R * 0.3)} ${r1(b - R * 0.42)}Q${a} ${r1(b - R * 0.08)} ${r1(a - R * 0.32)} ${r1(b - R * 0.42)}Q${r1(a - R * 0.6)} ${r1(b - R * 0.15)} ${r1(a - R * 0.88)} ${r1(b - R * 0.46)}z"/>`; };
+  const pine = (x, y, z, k = 1) => shade(x, y, z, 0.6 * k) + drum(C.wood, x, y, z, 0.13 * k, 0.6 * k) + cone(LEAF[0], x, y, z + 0.5 * k, 0.72 * k, 1.5 * k) + cone(LEAF[1], x, y, z + 1.2 * k, 0.56 * k, 1.3 * k) + (WINTER ? cone(C.snow, x, y, z + 1.95 * k, 0.32 * k, 0.6 * k) : "");
+  const puffs = (x, y, z, k = 1) => { const [a, b] = xy(x, y, z); return `<g transform="translate(${a} ${b})" fill="${c.night ? "#8f94e4" : "#ffffff"}">${[0, 1, 2].map((i) => `<circle class="puff" style="animation-delay:${r1(-i * 1.4)}s" r="${r1(5 * k)}"/>`).join("")}</g>`; };
+  // A pebble: a smooth closed coast, given a thickness.
+  const coast = (id, size, z) => {
+    const seed = hash(id) % 100, points = Array.from({ length: 24 }, (_, i) => {
+      const turn = (i / 24) * Math.PI * 2, far = size * (1 + 0.05 * Math.sin(turn * 2 + seed) + 0.035 * Math.sin(turn * 3 + seed * 1.7));
+      return xy(far * Math.cos(turn), far * Math.sin(turn), z);
     });
     const middle = (p, q) => `${r1((p[0] + q[0]) / 2)} ${r1((p[1] + q[1]) / 2)}`;
-    return `<path ${paint} d="M${middle(points[39], points[0])}${points.map((p, i) => `Q${p.join(" ")} ${middle(p, points[(i + 1) % 40])}`).join("")}z"/>`;
+    return { points, d: `M${middle(points[23], points[0])}${points.map((p, i) => `Q${p.join(" ")} ${middle(p, points[(i + 1) % 24])}`).join("")}z` };
   };
-  return { patches, water, block, shade, glow, pine, bush, palm, doorLeft, house, steps, tent, smoke, ring, at, box, gable, spire, windowLeft, windowRight, slab, flat, face };
+  const pebble = (id, size, z, h, top, side) => {
+    const low = coast(id, size, z), high = coast(id, size, z + h), xs = low.points.map((p) => p[0]);
+    const L = low.points[xs.indexOf(Math.min(...xs))], R = low.points[xs.indexOf(Math.max(...xs))], up = r1(h * u);
+    return `<path fill="${tone(side)}" d="${low.d}M${L[0] + 0.8} ${L[1]}V${r1(L[1] - up)}H${R[0] - 0.8}V${R[1]}z"/><path fill="${tone(top)}" d="${high.d}"/>`;
+  };
+  return { tone, xy, pt, poly, oval, shade, glow, box, drum, dome, cone, ball, roof, pane, house, tree, pine, puffs, coast, pebble };
 }
 
-const hash = (text) => [...text].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
-// Soft-edged patches of snow, blossom or fallen leaves.
-function drift(id, x, y) {
-  const seed = hash(id) % 97, wave = Math.sin(x * 0.9 + seed) + Math.sin(y * 1.1 + seed * 2.3) + Math.sin((x + y) * 0.7 + seed * 0.7);
-  const grain = Math.abs(Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5) % 1;
-  return wave + grain * 1.5 > 1.75;
-}
-const coast = (seed, turn) => 0.5 * Math.sin(turn * 3 + seed) + 0.35 * Math.sin(turn * 5 + seed * 1.7);
-function shore(id, size) {
-  const seed = hash(id), tiles = [];
-  for (let x = -12; x < 12; x++) for (let y = -12; y < 12; y++) {
-    const turn = Math.atan2(y + 0.5, x + 0.5);
-    const edge = size + coast(seed, turn);
-    if (Math.hypot(x + 0.5, y + 0.5) < edge) tiles.push([x, y]);
-  }
-  return tiles;
-}
-
-// What stands on each island. Buildings keep to the hill at the back; Moru needs the meadow in front.
-const LOW = 1.2, P = 2.1; // height of the meadow and of the hill
+const TOP = 1.25; // height of the grass
 const LANDMARKS = {
-  [MAIN]: (s) => {
-    const Q = P + 0.9, band = [0, 1, 2, 3, 4, 5];
-    return s.pine(-3.6, -3.2, P) + s.pine(-2.2, -4.6, P) + s.pine(3.4, -4.4, P, 0.8) +
-      s.slab(s.block(-1, -4, 4, 4), PAINT.stone, P, 0.9, "#b9bccb") + s.shade(-0.3, -3.3, 2.6, 2.6, 5, Q) +
-      s.box(PAINT.stone, -0.6, -3.5, Q, 3.1, 3.1, 0.5) +
-      band.map((i) => s.box(i % 2 ? PAINT.roof : PAINT.wall, -0.35 + i * 0.1, -3.25 + i * 0.1, Q + 0.5 + i * 1.35, 2.6 - i * 0.2, 2.6 - i * 0.2, 1.35)).join("") +
-      s.doorLeft(0.6, -0.65, Q + 0.5) + s.windowLeft(0.75, -0.85, Q + 3.5, 0.5, 0.6) + s.windowLeft(0.75, -1.05, Q + 6.2, 0.5, 0.6) + s.windowRight(2.05, -2.2, Q + 3.5, 0.5, 0.6) +
-      s.box(PAINT.dark, -0.3, -3.2, Q + 8.6, 2.5, 2.5, 0.3) + s.box(PAINT.gold, 0.25, -2.65, Q + 8.9, 1.4, 1.4, 1.3) +
-      s.box(PAINT.dark, 0.2, -1.4, Q + 8.9, 0.2, 0.2, 1.3) + s.box(PAINT.dark, 1.5, -1.4, Q + 8.9, 0.2, 0.2, 1.3) + s.box(PAINT.dark, 1.5, -2.7, Q + 8.9, 0.2, 0.2, 1.3) +
-      s.box(PAINT.coral, -0.05, -2.95, Q + 10.2, 2, 2, 0.25) + s.spire(PAINT.coral, 0.05, -2.85, Q + 10.45, 1.8, 1.5) +
-      s.house(3, -1.9, P, 2.3, 2, 1.5, PAINT.roof) + s.smoke(3.6, -1.4, P + 3.3) +
-      s.steps(-0.2, 1, LOW) + s.box(PAINT.trunk, 2.2, 3.2, LOW, 0.8, 0.8, 0.8) + s.box(PAINT.wood, 3.2, 2.7, LOW, 0.8, 0.8, 0.6) + s.box(PAINT.trunk, 2.4, 3.4, LOW + 0.8, 0.5, 0.5, 0.5) + s.bush(4, 1.4, LOW);
+  [MAIN]: (t) => {
+    const H = TOP + 0.8, stripes = [0, 1, 2, 3, 4];
+    return t.tree(-6, -2.6, TOP, 1.1) + t.pebble("knoll", 4.6, TOP, 0.8, C.hill, C.grassSide) + t.pine(-3, -2.6, H, 1.25) + t.pine(-1.8, -3.6, H, 1) + t.tree(2.6, -2.8, H, 0.95, 1) +
+      t.shade(0, 0, H, 2) + t.drum(C.stone, 0, 0, H, 1.75, 0.5) + stripes.map((i) => t.drum(i % 2 ? C.pink : C.white, 0, 0, H + 0.5 + i * 1.65, 1.4 - i * 0.11, 1.65, 1.29 - i * 0.11)).join("") +
+      t.poly(t.tone(C.lilac, 0.1), [[0.35, 1.25, H + 0.6], [0.95, 1, H + 0.6], [0.95, 1, H + 1.7], [0.35, 1.25, H + 1.7]], 3) + t.pane(-0.2, 1.05, H + 4.4, 0.5, 0.6) + t.pane(-0.1, 0.9, H + 7.4, 0.45, 0.55) +
+      t.drum(C.lilac, 0, 0, H + 8.75, 1.25, 0.35) + t.drum(C.butter, 0, 0, H + 9.1, 0.72, 1.2) + t.dome(C.lilac, 0, 0, H + 10.3, 0.95, 0.9) + t.ball(C.butter, 0, 0, H + 11.75, 0.22) +
+      t.house(C.butter, 5, -2.9, TOP, 2, 1.8, 1.3) + t.house(C.pink, 4, 0.6, TOP, 2.5, 2.2, 1.6) + "" + t.tree(6.6, -1.6, TOP, 1) + t.tree(4.8, 3.8, TOP, 0.85, 1) + t.pine(-5.4, 0.4, TOP, 1) +
+      "";
   },
-  reactor: (s) => {
-    const tower = (x, y, k) => s.shade(x, y, 1.8, 1.8, 3 * k, P) + s.box(PAINT.stone, x, y, P, 1.9, 1.9, 1.1 * k) + s.box(PAINT.stone, x + 0.15, y + 0.15, P + 1.1 * k, 1.6, 1.6, 1.5 * k) + s.box(PAINT.stone, x + 0.05, y + 0.05, P + 2.6 * k, 1.8, 1.8, 0.35) + s.box(PAINT.coral, x + 0.05, y + 0.05, P + 2.6 * k + 0.35, 1.8, 1.8, 0.45) + s.flat("#3a3f78", [x + 0.4, y + 0.4, P + 2.6 * k + 0.8], [x + 1.5, y + 0.4, P + 2.6 * k + 0.8], [x + 1.5, y + 1.5, P + 2.6 * k + 0.8], [x + 0.4, y + 1.5, P + 2.6 * k + 0.8]);
-    return tower(-1.8, -3, 1.25) + s.smoke(-0.9, -2.1, P + 4.4) + tower(0.7, -2.7, 0.85) + s.smoke(1.6, -1.8, P + 3.3, 0.9) +
-      s.box(PAINT.dark, -1.2, -0.9, P + 0.3, 0.35, 1, 0.35) + s.shade(-0.2, -0.4, 2.3, 1.1, 1.2, P) + s.box(PAINT.wall, -0.2, -0.4, P, 2.3, 1.1, 1.1) + s.box(PAINT.dark, -0.3, -0.5, P + 1.1, 2.5, 1.3, 0.2) + s.windowLeft(0, 0.7, P + 0.35, 0.5, 0.45) + s.windowLeft(0.75, 0.7, P + 0.35, 0.5, 0.45) + s.windowLeft(1.5, 0.7, P + 0.35, 0.5, 0.45) + s.glow(-0.2, 0.7, 2.3, 0.9, P);
+  reactor: (t) => {
+    const tower = (x, y, k) => t.shade(x, y, TOP, 1.1 * k) + t.drum(C.white, x, y, TOP, 1.05 * k, 1.5 * k, 0.72 * k) + t.drum(C.white, x, y, TOP + 1.5 * k, 0.72 * k, 1.1 * k, 0.86 * k) + t.drum(C.pink, x, y, TOP + 2.6 * k, 0.88 * k, 0.45 * k, 0.94 * k, C.dark) + t.puffs(x, y, TOP + 3.3 * k, k);
+    return tower(-0.9, -1.7, 1.15) + tower(1.7, -1.1, 0.9) + t.tree(2.9, 0.8, TOP, 0.7);
   },
-  looprelay: (s) =>
-    s.pine(-2.4, -2.2, P) + s.shade(-0.4, -2.4, 2, 2, 4, P) + s.box(PAINT.stone, -0.5, -2.5, P, 2.2, 2.2, 0.5) +
-    [0, 1, 2, 3].map((i) => s.box(i % 2 ? PAINT.wall : PAINT.coral, 0.1 + i * 0.07, -1.9 + i * 0.07, P + 0.5 + i * 1.25, 1 - i * 0.14, 1 - i * 0.14, 1.25)).join("") +
-    s.box(PAINT.dark, -0.5, -1.5, P + 3.3, 2.2, 0.25, 0.25) + s.box(PAINT.dark, -0.2, -1.5, P + 4.4, 1.6, 0.25, 0.25) + s.box(PAINT.gold, 0.35, -1.65, P + 5.5, 0.5, 0.5, 0.5) +
-    `<g class="v1">${s.ring(0.6, -1.4, P + 5.8, 1.3)}</g><g class="v2">${s.ring(0.6, -1.4, P + 5.8, 2.1)}</g>` +
-    s.house(1.5, -0.7, P, 1.4, 1.3, 1, PAINT.roof) + s.bush(-2.2, 0, P),
-  "muse-agent": (s) =>
-    s.pine(-2.6, -2, P) + s.pine(-1.2, -3.2, P, 0.85) + s.house(-0.4, -2.2, P, 2.6, 2.2, 1.6, PAINT.coral, true) + s.smoke(0.2, -1.8, P + 3.7) + s.bush(2.4, -1, P, 0.8) +
-    [0, 1, 2, 3, 4].map((i) => s.box(PAINT.wall, -2.4 + i * 1.1, 0.75, P, 0.18, 0.18, 0.6)).join("") + s.box(PAINT.wall, -2.4, 0.78, P + 0.3, 2, 0.1, 0.14) + s.box(PAINT.wall, 0.9, 0.78, P + 0.3, 1.2, 0.1, 0.14) + s.steps(-0.1, 1, LOW, 0.9),
-  attunegraph: (s) => {
-    const post = (x, y, h, color) => s.shade(x, y, 1, 1, h, P) + s.box(PAINT.stone, x - 0.15, y - 0.15, P, 1.3, 1.3, 0.3) + s.box(PAINT.wall, x + 0.15, y + 0.15, P + 0.3, 0.7, 0.7, h) + s.box(color, x - 0.2, y - 0.2, P + 0.3 + h, 1.4, 1.4, 1.2);
-    return post(-1.9, -2.6, 2.6, PAINT.roof) + s.box(PAINT.gold, -0.7, -2.2, P + 3.4, 2.1, 0.25, 0.25) + s.box(PAINT.gold, -1.5, -1.4, P + 2.7, 0.25, 1, 0.25) + post(1.4, -2.6, 2.6, PAINT.coral) + s.box(PAINT.gold, 1.7, -1.4, P + 2.2, 0.25, 0.9, 0.25) + post(0.1, -0.6, 1, PAINT.gold) + s.bush(-2.4, 0, P, 0.8);
+  looprelay: (t) => t.pine(-2.2, -1.2, TOP, 0.95) + t.shade(0.6, -0.9, TOP, 1) + t.drum(C.stone, 0.6, -0.9, TOP, 1.05, 0.35) + t.drum(C.white, 0.6, -0.9, TOP + 0.35, 0.42, 3.4, 0.2) + t.dome(C.sky, 0.6, -0.9, TOP + 0.35, 0.85, 0.75) + t.ball(C.pink, 0.6, -0.9, TOP + 4.1, 0.42) +
+    [1, 1.6].map((r, i) => t.oval("none", 0.6, -0.9, TOP + 4.1, r, `class="ping" style="animation-delay:${-i * 1.1}s" stroke="${t.tone(C.pink)}" stroke-width="2.5"`)).join("") + t.tree(2.6, 0.7, TOP, 0.75, 1),
+  "muse-agent": (t) => t.tree(-2, -1.5, TOP, 0.9) + t.shade(0.6, -0.7, TOP, 1.4) + t.glow(0.5, 0.9, TOP, 1.2) + t.drum(C.white, 0.6, -0.7, TOP, 0.95, 1.5, 0.85) + t.poly(t.tone(C.wood), [[0.5, 0.45, TOP + 0.05], [1.05, 0.2, TOP + 0.05], [1.05, 0.2, TOP + 1], [0.5, 0.45, TOP + 1]], 3) + t.pane(-0.3, 0.3, TOP + 0.6, 0.4, 0.5) +
+    t.dome(C.pink, 0.6, -0.7, TOP + 1.4, 1.65, 1.75, false) + [[-0.35, 0.35, 2.05, 0.2], [0.75, 0.5, 1.9, 0.24], [0.2, -0.3, 3, 0.2], [1.7, -0.3, 2.2, 0.17]].map(([x, y, z, r]) => t.oval(t.tone(C.snow), x, y, TOP + z, r)).join("") + t.tree(2.9, 0.3, TOP, 0.6, 1),
+  attunegraph: (t) => {
+    const rod = (a, b) => `<path d="M${t.pt(...a)}L${t.pt(...b)}" stroke="${t.tone(C.white, 0.08)}" stroke-width="5" stroke-linecap="round"/>`, A = [-1.3, -1.3, TOP + 2.5], B = [1.9, -1.3, TOP + 3.2], D = [0.9, 0.4, TOP + 1.3];
+    return t.pine(-2.4, 0, TOP, 0.75) + t.shade(-1.3, -1.3, TOP, 0.6) + t.shade(1.9, -1.3, TOP, 0.6) + t.shade(0.9, 0.4, TOP, 0.6) + t.drum(C.white, -1.3, -1.3, TOP, 0.2, 2) + t.drum(C.white, 1.9, -1.3, TOP, 0.2, 2.6) + rod(A, B) + rod(A, D) + rod(B, D) + t.ball(C.lilac, ...A, 0.85) + t.ball(C.butter, ...B, 0.75) + t.ball(C.pink, ...D, 0.7);
   },
-  framo: (s) =>
-    s.pine(-2.6, -2.4, P, 0.8) + s.shade(-1.6, -1.8, 4.2, 0.4, 3.4, P) + s.box(PAINT.trunk, -1.2, -1.9, P, 0.35, 0.35, 1) + s.box(PAINT.trunk, 2, -1.9, P, 0.35, 0.35, 1) + s.box(PAINT.dark, -1.7, -2, P + 0.9, 4.4, 0.45, 3.4) +
-    s.flat("#fff6e6", [-1.4, -1.55, P + 1.2], [2.4, -1.55, P + 1.2], [2.4, -1.55, P + 4], [-1.4, -1.55, P + 4]) +
-    [["#6d73d2", 0.8], ["#ee8d84", 1.9], ["#3fbfae", 1.4], ["#f2c46d", 2.2]].map(([color, tall], i) => s.flat(color, [-1.05 + i * 0.85, -1.55, P + 1.5], [-0.5 + i * 0.85, -1.55, P + 1.5], [-0.5 + i * 0.85, -1.55, P + 1.5 + tall], [-1.05 + i * 0.85, -1.55, P + 1.5 + tall])).join("") +
-    s.glow(-1.4, -1.4, 3.8, 1.2, P) + [0, 1, 2].map((i) => s.box(PAINT.coral, -1.5 + i * 1.3, -0.1, P, 0.8, 0.5, 0.4) + s.box(PAINT.coral, -1.5 + i * 1.3, 0.35, P + 0.4, 0.8, 0.15, 0.45)).join(""),
-  dorandoran: (s) =>
-    s.palm(-2.4, -2.4, P) + s.tent(-0.9, -3, P) + s.palm(2.4, -2.2, P, 0.85) + s.glow(-1.2, -1.4, 3.2, 2.4, P) +
-    s.box(PAINT.trunk, -0.6, -1.2, P, 1.9, 0.45, 0.45) + s.box(PAINT.wood, 1.9, -0.9, P, 0.45, 1.5, 0.45) + s.box(PAINT.stone, 0.1, -0.5, P, 1.3, 1.3, 0.2) + s.box(PAINT.trunk, 0.2, 0, P + 0.2, 1.1, 0.3, 0.3) + s.box(PAINT.trunk, 0.6, -0.4, P + 0.2, 0.3, 1.1, 0.3) +
-    `<g class="fl"><path fill="#f2894f" d="M${s.at(0, 0.2, P + 0.4)}L${s.at(0.35, 0.2, P + 1.9)}L${s.at(0.55, 0.2, P + 1.4)}L${s.at(0.8, 0.2, P + 2.9)}L${s.at(1.1, 0.2, P + 1.5)}L${s.at(1.3, 0.2, P + 1.9)}L${s.at(1.5, 0.2, P + 0.4)}z"/><path fill="#ffd97a" d="M${s.at(0.35, 0.2, P + 0.4)}L${s.at(0.8, 0.2, P + 1.8)}L${s.at(1.2, 0.2, P + 0.4)}z"/></g>` + s.box(PAINT.wood, -1.7, -0.7, P, 0.45, 1.4, 0.45),
-  dockline: (s) => {
-    const crate = (color, x, y, z, long = 2) => s.box(color, x, y, z, long, 0.95, 0.9) + [1, 2, 3].map((i) => s.flat("#1d2140", [x + (long * i) / 4, y + 0.95, z + 0.1], [x + (long * i) / 4 + 0.08, y + 0.95, z + 0.1], [x + (long * i) / 4 + 0.08, y + 0.95, z + 0.8], [x + (long * i) / 4, y + 0.95, z + 0.8])).join("");
-    return s.shade(-2.4, -2.8, 2, 2, 2, P) + crate(PAINT.coral, -2.4, -2.9, P) + crate(PAINT.roof, -2.4, -2.9, P + 0.9) + crate(PAINT.gold, -2.4, -1.8, P) + crate(PAINT.teal, -2.4, -1.8, P + 0.9) +
-      s.box(PAINT.dark, 0.2, -2.8, P, 0.4, 0.4, 4.6) + s.box(PAINT.dark, 1.9, -2.8, P, 0.4, 0.4, 4.6) + s.box(PAINT.gold, 0.1, -2.9, P + 4.6, 2.3, 0.5, 0.4) + s.box(PAINT.dark, 0.2, -0.6, P, 0.4, 0.4, 4.6) + s.box(PAINT.dark, 1.9, -0.6, P, 0.4, 0.4, 4.6) +
-      `<g class="boat">${s.box(PAINT.trunk, 1.15, -0.1, P + 2.6, 0.1, 0.1, 2.2)}${crate(PAINT.coral, 0.4, -0.5, P + 1.7, 1.7)}</g>` + s.box(PAINT.gold, 0.1, -0.7, P + 4.6, 2.3, 0.5, 0.4) + s.box(PAINT.gold, 1, -3.3, P + 5, 0.5, 5, 0.4) + s.box(PAINT.wall, 0.7, -1.9, P + 5.4, 1, 0.9, 0.8) + s.windowLeft(0.9, -1, P + 5.6, 0.6, 0.4) +
-      crate(PAINT.roof, 0.3, 0.1, P, 1.7);
+  framo: (t) => t.tree(-2.3, -1.4, TOP, 0.85) + t.shade(0.6, -0.8, TOP, 1.5) + t.drum(C.wood, -0.9, -0.9, TOP, 0.12, 1) + t.drum(C.wood, 2, -0.9, TOP, 0.12, 1) + t.box(C.lilac, -1.5, -1.2, TOP + 0.9, 4, 0.35, 2.7, 5) + t.poly(t.tone(C.white), [[-1.2, -0.8, TOP + 1.2], [2.2, -0.8, TOP + 1.2], [2.2, -0.8, TOP + 3.3], [-1.2, -0.8, TOP + 3.3]], 3) +
+    [[C.pink, 0.8], [C.butter, 1.3], [C.mint, 1.7]].map(([color, h], i) => t.poly(color, [[-0.75 + i, -0.78, TOP + 1.4], [-0.25 + i, -0.78, TOP + 1.4], [-0.25 + i, -0.78, TOP + 1.4 + h], [-0.75 + i, -0.78, TOP + 1.4 + h]], 2.5)).join("") + [0, 1].map((i) => t.shade(0.7 + i * 1.5, 1, TOP, 0.35) + t.drum([C.pink, C.sky][i], 0.7 + i * 1.5, 1, TOP, 0.36, 0.45)).join(""),
+  dorandoran: (t) => t.tree(-2.2, -1.6, TOP, 0.85, 1) + t.shade(0, -1.7, TOP, 1.4) + t.cone(C.white, 0, -1.7, TOP, 1.35, 2.9) + (() => { const [a, b] = t.xy(0, -1.7, TOP), R = 1.35 * 1.414; const k = t.xy(1, 0, 0)[0]; return `<path fill="${t.tone(C.pink)}" d="M${r1(a - R * k * 0.55)} ${r1(b + R * k * 0.41)}Q${r1(a - R * k * 0.3)} ${r1(b + R * k * 0.5)} ${a} ${r1(b + R * k * 0.5)}L${a} ${r1(b - 2.95 * k)}z"/>`; })() + t.ball(C.butter, 0, -1.7, TOP + 3.1, 0.18) +
+    t.glow(1.5, 0.3, TOP, 1.6) + t.drum(C.wood, 0.4, 1.1, TOP, 0.32, 0.45) + t.drum(C.wood, 3, 0, TOP, 0.32, 0.45) + t.drum(C.stone, 1.6, 0.3, TOP, 0.6, 0.18) + (() => { const [a, b] = t.xy(1.6, 0.3, TOP + 0.2); return `<g transform="translate(${a} ${b})"><g class="fire"><path fill="#ff9d6b" d="M-7 0C-11 -9 -3 -12 -2 -22C5 -17 10 -8 7 0Q0 5 -7 0z"/><path fill="#ffe08f" d="M-3.5 1C-5 -5 0 -7 0 -12C4 -8 5 -3 3.500 1Q0 3 -3.500 1z"/></g></g>`; })(),
+  dockline: (t) => t.shade(-0.9, -1.3, TOP, 1.5) + t.box(C.pink, -2, -2, TOP, 2.2, 1.1, 1) + t.box(C.sky, -2, -2, TOP + 1.1, 2.2, 1.1, 1) + t.box(C.butter, -1.8, -0.6, TOP, 2, 1.1, 1) + t.shade(2.2, -1.3, TOP, 0.6) + t.drum(C.white, 2.2, -1.3, TOP, 0.34, 3.9) + t.box(C.lilac, 1.9, -1.9, TOP + 3.9, 0.6, 4, 0.5, 3) + t.ball(C.pink, 2.2, -1.3, TOP + 4.8, 0.4) +
+    `<g class="sway"><path d="M${t.pt(2.2, 1.5, TOP + 3.9)}L${t.pt(2.2, 1.5, TOP + 2.7)}" stroke="${t.tone(C.dark)}" stroke-width="1.6"/>${t.box(C.mint, 1.5, 1.05, TOP + 1.8, 1.4, 0.9, 0.85)}</g>`,
+  shoot: (t) => {
+    const says = (x, y, z, color) => { const [a, b] = t.xy(x, y, z); return `<g transform="translate(${a} ${b})"><path fill="${t.tone(color)}" d="M-11 -20h22a7 7 0 0 1 7 7v5a7 7 0 0 1 -7 7h-9l-6 7v-7h-7a7 7 0 0 1 -7 -7v-5a7 7 0 0 1 7 -7z"/><circle cx="-7.500" cy="-10.500" r="2.300" fill="#fff"/><circle cy="-10.500" r="2.300" fill="#fff"/><circle cx="7.500" cy="-10.500" r="2.300" fill="#fff"/></g>`; };
+    return t.house(C.sky, -1.7, -2.4, TOP, 1.9, 1.7, 1.2) + t.house(C.pink, 1.2, -0.7, TOP, 1.9, 1.7, 1.2) + `<g class="say1">${says(-1, -1.6, TOP + 3, C.sky)}</g><g class="say2">${says(2.2, 0, TOP + 3, C.pink)}</g>`;
   },
-  shoot: (s) => {
-    const says = (x, y, z, color) => s.box(PAINT.wall, x, y, z, 1.9, 0.25, 1.1) + s.flat(mix(PAINT.wall, "#2a2f6b", 0.1), [x + 0.4, y + 0.25, z], [x + 0.9, y + 0.25, z], [x + 0.4, y + 0.25, z - 0.5]) + [0, 1, 2].map((i) => s.flat(color, [x + 0.35 + i * 0.5, y + 0.25, z + 0.4], [x + 0.6 + i * 0.5, y + 0.25, z + 0.4], [x + 0.6 + i * 0.5, y + 0.25, z + 0.7], [x + 0.35 + i * 0.5, y + 0.25, z + 0.7])).join("");
-    return s.pine(-2.7, -1.6, P, 0.8) + s.house(-1.6, -3, P, 1.7, 1.7, 1.3, PAINT.roof) + s.house(1.2, -1.2, P, 1.7, 1.7, 1.3, PAINT.coral) + `<g class="say1">${says(-1.4, -2.2, P + 3.4, PAINT.roof)}</g><g class="say2">${says(1.3, -0.4, P + 3.4, PAINT.coral)}</g>` + s.bush(-1.2, -0.1, P, 0.8);
-  },
-  "stark-bank": (s) =>
-    s.shade(-1.7, -2.9, 4, 3, 3, P) + s.box(PAINT.stone, -1.9, -3, P, 4.4, 3.7, 0.25) + s.box(PAINT.stone, -1.7, -2.9, P + 0.25, 4, 3.3, 0.25) + s.box(PAINT.stone, -1.3, -2.6, P + 0.5, 3.2, 2, 2.2) + s.windowLeft(-0.1, -0.6, P + 0.5, 0.8, 1.5) +
-    [0, 1, 2, 3].map((i) => s.box(PAINT.wall, -1.5 + i * 1.05, -0.2, P + 0.5, 0.45, 0.45, 2.2)).join("") + s.box(PAINT.wall, 1.65, -1.6, P + 0.5, 0.45, 0.45, 2.2) + s.box(PAINT.wall, -1.8, -2.9, P + 2.7, 4.1, 3.3, 0.4) + s.gable(PAINT.gold, -1.6, -2.7, P + 3.1, 3.7, 2.9, 1.4) + s.glow(-0.4, 0.3, 1.5, 0.8, P + 0.26) + s.bush(-2.7, 0, P, 0.7),
-  "grpc-server-example": (s) => {
-    const keep = (x, y, h, roof) => s.shade(x, y, 1.6, 1.6, h, P) + s.box(PAINT.stone, x - 0.1, y - 0.1, P, 1.8, 1.8, 0.4) + s.box(PAINT.wall, x, y, P + 0.4, 1.6, 1.6, h) + s.windowLeft(x + 0.55, y + 1.6, P + h - 0.6, 0.5, 0.7) + s.windowRight(x + 1.6, y + 0.55, P + h - 0.6, 0.5, 0.7) + s.box(PAINT.stone, x - 0.15, y - 0.15, P + 0.4 + h, 1.9, 1.9, 0.3) + s.spire(roof, x, y, P + 0.7 + h, 1.6, 1.6);
-    return keep(-2, -2.6, 3, PAINT.roof) + s.box(PAINT.wood, -0.3, -2, P + 1.7, 1.7, 0.7, 0.25) + s.box(PAINT.trunk, -0.3, -1.4, P + 1.95, 1.7, 0.1, 0.35) + keep(1.3, -2.6, 2.4, PAINT.coral) + s.bush(-1.4, -0.2, P, 0.8) + s.bush(1.6, 0, P, 0.7);
+  "stark-bank": (t) => t.shade(0.6, -0.7, TOP, 1.7) + t.box(C.stone, -1.5, -2.2, TOP, 3.9, 3, 0.3, 4) + t.box(C.white, -1, -1.9, TOP + 0.3, 2.9, 1.8, 1.7) + t.pane(0.2, -0.05, TOP + 0.4, 0.7, 1.2) + [-0.95, 0.05, 1.05, 2.05].map((x) => t.drum(C.white, x, 0.4, TOP + 0.3, 0.2, 1.75)).join("") + t.box(C.stone, -1.4, -2, TOP + 2.05, 3.7, 2.7, 0.3, 4) + t.roof(C.butter, -1.3, -1.9, TOP + 2.4, 3.5, 2.5, 1.1) +
+    (() => { const [a, b] = t.xy(0.45, -0.65, TOP + 5); return `<g transform="translate(${a} ${b})"><g class="coin"><circle r="8" fill="#f0b64f"/><circle r="5.500" fill="#ffd67f"/><path d="M0 -3v6" stroke="#f0b64f" stroke-width="2.200" stroke-linecap="round"/></g></g>`; })(),
+  "grpc-server-example": (t) => {
+    const keep = (x, y, h, color) => t.shade(x, y, TOP, 0.9) + t.glow(x, y + 1, TOP, 0.9) + t.drum(C.white, x, y, TOP, 0.82, h, 0.76) + t.pane(x - 0.25, y + 0.75, TOP + h - 0.9, 0.45, 0.6) + t.cone(color, x, y, TOP + h, 1.05, 1.7) + t.ball(C.butter, x, y, TOP + h + 1.85, 0.16);
+    return keep(-1.2, -1.6, 2.7, C.lilac) + t.box(C.peach, -0.5, -1.7, TOP + 1.2, 1.9, 0.6, 0.35, 4) + keep(1.9, -1.2, 2.1, C.mint) + t.tree(2.9, 0.9, TOP, 0.65);
   },
 };
-const TILE = (id) => (id === MAIN ? 1 : 1.18); // small islands are drawn on larger tiles
-const inner = (id) => (id === MAIN ? 6.6 : 4);
-const sizeOf = (id) => inner(id) * TILE(id);
+// What Moru holds or wears at each stop.
+const hat = `<path fill="#ffd67f" d="M-9 -32C-8 -43 13 -43 15 -31z"/><path d="M-12 -31.500H18" stroke="#f0b64f" stroke-width="3" stroke-linecap="round"/>`;
+const PROPS = {
+  [MAIN]: `<g transform="rotate(-6 24 -6)"><path fill="#fffaf3" stroke="#a59cf5" stroke-width="1.500" stroke-linejoin="round" d="M14 -13l7 3l7 -3l7 3v13l-7 -3l-7 3l-7 -3z"/><path d="M18 -5l5 -2l4 3l5 -3" fill="none" stroke="#ff9fae" stroke-width="1.800" stroke-linecap="round"/></g>`,
+  reactor: hat, dockline: hat,
+  looprelay: `<path fill="#5c5a94" d="M18 -13h15a2 2 0 0 1 2 2v9h-19v-9a2 2 0 0 1 2 -2z"/><path fill="#8fe0ff" d="M19 -10.500h13v6h-13z"/><path fill="#a59cf5" d="M13 -2h25v3h-25z"/>`,
+  framo: `<path d="M20 -6L36 -22" stroke="#e0a878" stroke-width="2.500" stroke-linecap="round"/><circle cx="36.500" cy="-22.500" r="2.600" fill="#ff9fae"/>`,
+  dorandoran: `<path d="M20 -5L38 -15" stroke="#c98f62" stroke-width="2" stroke-linecap="round"/><rect x="34" y="-21" width="8" height="8" rx="3" fill="#fffaf3" stroke="#f3dcc4"/>`,
+  shoot: `<path class="beat" fill="#ff8ba0" d="M29 -20c-3 -6 -11 -3 -8 3c1 3 5 5 8 8c3 -3 7 -5 8 -8c3 -6 -5 -9 -8 -3z"/>`,
+  "stark-bank": `<circle cx="28" cy="-7" r="7" fill="#f0b64f"/><circle cx="28" cy="-7" r="4.600" fill="#ffd67f"/>`,
+  "grpc-server-example": `<path d="M27 2V-24" stroke="#fffaf3" stroke-width="2.500" stroke-linecap="round"/><path fill="#7ed8c3" d="M28 -24l13 4.500l-13 4.500z"/>`,
+  attunegraph: `<path d="M22 -2l6 -7" stroke="#e0a878" stroke-width="3.500" stroke-linecap="round"/><circle cx="32" cy="-14" r="6.500" fill="#dff5ff" fill-opacity=".8" stroke="#a59cf5" stroke-width="2.500"/>`,
+  "muse-agent": `<path fill="#ff9fae" d="M15 -11q6 -3 11 0q6 -3 11 0v12q-6 -3 -11 0q-5 -3 -11 0z"/><path fill="#fffaf3" d="M17 -12q5 -2 9 1v10q-4 -3 -9 -1zM35 -12q-5 -2 -9 1v10q4 -3 9 -1z"/>`,
+};
 
 function draw(layout, c) {
-  const { w, h, unit, panel, compass, legend, title, ship, at } = layout;
-  const s = solids(unit, c);
-  for (const id of islands.keys()) if (!at[id] || !LANDMARKS[id] || !moru.clips[id] || !VOYAGE.includes(id)) throw new Error(`${id} needs a place in LAYOUTS, a LANDMARK, a stop in VOYAGE and a clip in moru.json`);
+  const { w, h, unit, card, title, boat, legend, clouds, at } = layout;
+  const t = toys(unit, c), sizeOf = (id) => (id === MAIN ? 9 : 4.1);
+  for (const id of islands.keys()) if (!at[id] || !LANDMARKS[id] || !PROPS[id] || !VOYAGE.includes(id)) throw new Error(`${id} needs a place in LAYOUTS, a LANDMARK, a PROP and a stop in VOYAGE`);
+  const place = ([x, y], what, extra = "") => `<g transform="translate(${x} ${y})" ${extra}>${what}</g>`;
 
-  const main = inner(MAIN);
+  const water = [...islands.keys()].map((id) => place(at[id], `<path fill="${c.deep}" d="${t.coast(id, sizeOf(id) + 2, 0).d}"/><path fill="${c.shoal}" d="${t.coast(id, sizeOf(id) + 1.1, 0).d}"/><path class="foam" fill="none" stroke="${c.foam}" stroke-width="2.500" d="${t.coast(id, sizeOf(id) + 0.5, 0).d}"/>`)).join("");
   const land = [...islands.keys()].sort((a, b) => at[a][1] - at[b][1]).map((id) => {
-    const size = inner(id), g = id === MAIN ? s : solids(unit * TILE(id), c), ground = GROUND[id] ?? PAINT.grass;
-    const meadow = shore(id, size - 0.7), hill = shore(id, size - 1.05).filter(([x, y]) => y < 1 && x >= (id === MAIN ? -4 : -3));
-    const [px, py] = id === MAIN ? [-3.4, -0.4] : [-2.6, -0.6];
-    const flag = activity.repos[id].changed ? g.box(PAINT.wall, px, py, P, 0.22, 0.22, 3.4) + g.flat(PAINT.teal, [px + 0.22, py + 0.1, P + 3.4], [px + 2, py + 0.1, P + 2.85], [px + 0.22, py + 0.1, P + 2.3]) : "";
-    const onHill = new Set(hill.map(String));
-    const cover = meadow.filter(([x, y]) => drift(id, x, y));
-    return `<g transform="translate(${at[id]})">${rocks(id, size, g)}` +
-      g.slab(shore(id, size), PAINT.sand, 0, 0.5) + g.slab(meadow, ground, 0.5, LOW - 0.5, mix(ground, PAINT.trunk, 0.35)) + g.patches(cover.filter((p) => !onHill.has(String(p))), TUFT, LOW) +
-      g.slab(hill, mix(ground, "#ffffff", 0.12), LOW, P - LOW, CLIFF[id] ?? "#b8977c") + g.patches(cover.filter((p) => onHill.has(String(p))), TUFT, P) +
-      `${id === MAIN ? pier() : ""}${flag}${LANDMARKS[id](g)}</g>`;
-  });
+    const size = sizeOf(id), [top, side] = GROUND[id] ?? [C.grass, C.grassSide], [fx, fy] = t.xy(...(id === MAIN ? [-4.6, 3.4] : [-3, 0.6]), TOP);
+    const drift = (hash(id) % 7) * 0.12;
+    const snow = WINTER ? [[2.35 + drift, 0.62, 0.17], [2.7 + drift, 0.66, 0.2], [3.05 + drift, 0.62, 0.15], [1.2 - drift, 0.62, 0.13], [0.95 - drift, 0.66, 0.1], [1.75, 0.3, 0.05], [2.1, 0.22, 0.035]].map(([turn, far, r]) => t.oval(t.tone("#f3fbff"), Math.cos(turn) * far * size, Math.sin(turn) * far * size, TOP + 0.01, r * size)).join("") : [[-0.2, 0.5], [0.05, 0.62], [0.5, 0.42], [-0.45, 0.2]].map(([x, y], i) => t.oval(t.tone([C.white, LEAF[1], C.butter, C.white][i]), x * size, y * size, TOP + 0.01, 0.16)).join("");
+    const flag = activity.repos[id].changed ? place([fx, fy], `<path d="M0 0V-34" stroke="${t.tone(C.white)}" stroke-width="3" stroke-linecap="round"/><path class="wave" fill="${C.mint}" d="M1.500 -34Q9 -38 14 -33T26 -32V-20Q20 -17 14 -21T1.500 -21z"/>`) : "";
+    return place(at[id], t.pebble(id, size, 0, 0.6, C.sand, C.sandSide) + t.pebble(id, size - 0.65, 0.6, TOP - 0.6, top, side) + snow + LANDMARKS[id](t) + flag + (id === MAIN ? pier() : ""));
+  }).join("\n");
 
-  const shallows = [...islands.keys()].map((id) => {
-    const size = inner(id), g = solids(unit * TILE(id), c);
-    return `<g transform="translate(${at[id]})">${g.water(id, size + 2.3, `fill="${c.deep}"`)}${g.water(id, size + 1.4, `fill="${c.shoal}"`)}${g.water(id, size + 0.75, `class="foam" fill="none" stroke="${c.foam}" stroke-width="2"`)}</g>`;
-  }).join("");
-
-  function rocks(id, size, s) {
-    if ([...islands.values()].some((n) => n.dependsOn.includes(id))) return ""; // a bridge lands here
-    const turn = 2.1 + (hash(id) % 60) / 100, x = (size + 0.5) * Math.cos(turn), y = (size + 0.5) * Math.sin(turn);
-    return s.box(PAINT.stone, x, y, -0.2, 0.9, 0.8, 0.7) + s.box(PAINT.stone, x - 0.2, y + 1, -0.2, 0.6, 0.6, 0.4);
-  }
-
-  // The pier of the main island: one stack of cargo for each of the last seven full days.
+  // The pier: one stack for each of the last seven full days of merged changes.
   function pier() {
-    const days = activity.merged, most = Math.max(1, ...days.map((d) => d.count)), step = 2.2, start = main - 0.4;
-    const far = start + step * days.length + 0.6;
-    const posts = [3, 6].map((i) => s.box(PAINT.trunk, 1.2, start + i * step, -0.6, 0.4, 0.4, 0.8)).join("");
+    const days = activity.merged, most = Math.max(1, ...days.map((d) => d.count)), step = 1.62, start = 8.2;
     const stacks = days.map(({ day, count }, i) => {
-      const y = start + 1.2 + step * (days.length - 1 - i), tall = (count / most) * 6.5;
-      const [x0, y0] = s.at(0.2, y + 0.7, 0.8 + tall).split(" ").map(Number);
-      const [x1, y1] = s.at(1.9, y + 1.1, 0.4).split(" ").map(Number);
-      const letter = new Date(day).toLocaleDateString("en", { weekday: "narrow", timeZone: "UTC" });
-      return { solid: s.box([PAINT.roof, PAINT.gold, PAINT.coral][i % 3], -0.6, y, 0.6, 1.5, 1.5, tall), text: `<text x="${r1(x0)}" y="${r1(y0 - 7)}" text-anchor="middle" font-size="11" font-weight="600" fill="${c.ink}" stroke="${c.sea}" stroke-width="3" paint-order="stroke">${count}</text><text x="${r1(x1 + 7)}" y="${r1(y1 + 9)}" text-anchor="middle" font-size="10" fill="${c.soft}">${letter}</text>` };
+      const y = start + 1.6 + step * (days.length - 1 - i), tall = 0.3 + (count / most) * 4, [a, b] = t.xy(0, y, 0.75 + tall), [p, q] = t.xy(1.5, y, 0.3);
+      return { solid: t.drum([C.lilac, C.pink, C.butter, C.mint, C.sky, C.peach, C.lilac][i], 0, y, 0.75, 0.52, tall), text: `<text x="${a}" y="${r1(b - 9)}" text-anchor="middle" font-size="11" font-weight="500" fill="${c.ink}">${count}</text><text x="${p}" y="${r1(q + 8)}" text-anchor="middle" font-size="10" font-weight="600" fill="${c.soft}">${new Date(day).toLocaleDateString("en", { weekday: "narrow", timeZone: "UTC" })}</text>` };
     });
-    return posts + s.box(PAINT.wood, -1, start, 0.2, 2.6, far - start, 0.4) + [...stacks].reverse().map((k) => k.solid).join("") + stacks.map((k) => k.text).join("");
+    return [2, 6].map((i) => t.drum(C.wood, 0.7, start + 1 + i * step, -0.4, 0.14, 0.8)).join("") + t.box(C.wood, -0.95, start, 0.4, 1.9, step * 7 + 1.4, 0.35, 4) + [...stacks].reverse().map((k) => k.solid).join("") + stacks.map((k) => k.text).join("");
   }
 
-  // Where Moru stands, and the way there: hop in, swim, hop out.
-  const stand = (id) => [at[id][0] - unit * (id === MAIN ? 2.4 : 3.6), at[id][1] + unit * (id === MAIN ? 1.6 : 1.2)];
-  const HOP = 0.45, SPEED = 105, STAY = 4;
-  const track = [], stops = [], splashes = [];
-  let t = 0;
+  // Moru's voyage: rest, hop in, swim, hop out.
+  const stand = (id) => (id === MAIN ? [at[id][0] - 3.7 * unit, at[id][1] + 3.3 * unit] : [at[id][0] - 1.9 * unit, at[id][1] + 0.8 * unit]);
+  const HOP = 0.55, SPEED = 95, STAY = 4, track = [], stops = [], splashes = [];
+  let now = 0;
   VOYAGE.forEach((id, i) => {
-    stops.push({ id, from: t, to: t + STAY });
-    track.push([t, ...stand(id), 1, "act"]);
-    t += STAY;
-    const next = VOYAGE[(i + 1) % VOYAGE.length], [ax, ay] = stand(id), [bx, by] = stand(next), long = Math.hypot(bx - ax, by - ay), face = bx >= ax ? 1 : -1;
-    const out = (sizeOf(id) + 2.4) * unit * 0.85, back = (sizeOf(next) + 2.4) * unit * 0.85;
-    const [ux, uy] = [(bx - ax) / long, (by - ay) / long];
-    const from = [ax + ux * out, ay + uy * out * 0.8], to = [bx - ux * back, by - uy * back * 0.8];
-    const hop = (p, q) => { for (let k = 0; k < 5; k++) track.push([t + (HOP * k) / 5, p[0] + ((q[0] - p[0]) * k) / 5, p[1] + ((q[1] - p[1]) * k) / 5 - 26 * Math.sin((Math.PI * k) / 5), face, "hop"]); t += HOP; };
+    stops.push({ id, from: now, to: now + STAY });
+    track.push([now, ...stand(id), 1, "rest"]);
+    now += STAY;
+    const next = VOYAGE[(i + 1) % VOYAGE.length], [ax, ay] = stand(id), [bx, by] = stand(next), long = Math.hypot(bx - ax, by - ay), face = bx >= ax ? 1 : -1, ux = (bx - ax) / long, uy = (by - ay) / long;
+    const out = (sizeOf(id) + 1.6) * unit * (id === MAIN && ux > 0 ? 1.75 : 1.15), back = (sizeOf(next) + 1.6) * unit * 0.95;
+    // The far side of an island is hidden by what stands on it, so Moru uses the beach at the side there.
+    const beach = (place) => [at[place][0] + (sizeOf(place) + 1.6) * unit * (at[place][0] < w / 4 ? 1.25 : -1.25), at[place][1] + unit];
+    const from = uy < -0.4 ? beach(id) : [ax + ux * out, ay + uy * out * 0.85], to = uy > 0.4 ? beach(next) : [bx - ux * back, by - uy * back * 0.85];
+    const hop = (p, q) => { for (let k = 0; k < 8; k++) track.push([now + (HOP * k) / 8, p[0] + ((q[0] - p[0]) * k) / 8, p[1] + ((q[1] - p[1]) * k) / 8 - 34 * Math.sin((Math.PI * k) / 8), face, "hop"]); now += HOP; };
     hop([ax, ay], from);
-    splashes.push(t);
-    const swim = Math.max(0.5, Math.hypot(to[0] - from[0], to[1] - from[1]) / SPEED);
-    for (let k = 0; k < 8; k++) track.push([t + (swim * k) / 8, from[0] + ((to[0] - from[0]) * k) / 8, from[1] + ((to[1] - from[1]) * k) / 8 + (k % 2 ? 2 : 0), face, "swim"]);
-    t += swim;
-    splashes.push(t - 0.15);
+    splashes.push(now);
+    const swim = Math.max(0.6, Math.hypot(to[0] - from[0], to[1] - from[1]) / SPEED);
+    for (let k = 0; k < 6; k++) track.push([now + (swim * k) / 6, from[0] + ((to[0] - from[0]) * k) / 6, from[1] + ((to[1] - from[1]) * k) / 6, face, "swim"]);
+    now += swim;
+    splashes.push(now - 0.1);
     hop(to, [bx, by]);
   });
-  const total = t;
-  track.push([total, ...stand(MAIN), 1, "act"]);
+  const total = now;
+  track.push([total, ...stand(MAIN), 1, "rest"]);
 
-  const pct = (at) => `${Math.round((at / total) * 1e5) / 1e3}%`;
+  const pct = (when) => `${Math.round((when / total) * 1e5) / 1e3}%`;
   const steps = (points) => points.map(([when, on]) => `${pct(when)}{visibility:${on ? "visible" : "hidden"}}`).join("");
-  const during = (mode) => steps(track.map((p) => [p[0], p[4] === mode]).filter((p, i, all) => !i || i === all.length - 1 || all[i - 1][1] !== p[1]));
   const span = (from, to) => steps(from ? [[0, 0], [from, 1], [to, 0], [total, 0]] : [[0, 1], [to, 0], [total, 0]]);
-  const put = (x, y) => `translate(${r1(x - 32)}px,${r1(y - 49)}px)`;
+  const during = (mode) => steps(track.map((p) => [p[0], p[4] === mode]).filter((p, i, all) => !i || i === all.length - 1 || all[i - 1][1] !== p[1]));
+  const put = (x, y) => `translate(${r1(x)}px,${r1(y)}px)`;
+  const loop = `${r1(total)}s`;
   const css = [
-    `text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}`,
-    `.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.sea{font-family:Georgia,"Times New Roman",serif;font-style:italic;letter-spacing:2px}`,
-    `.a{animation-duration:${r1(total)}s;animation-iteration-count:infinite;animation-timing-function:step-end;visibility:hidden}.a.s{visibility:visible}`,
-    `.w{animation:w ${r1(total)}s linear infinite;transform:${put(...stand(MAIN))}}@keyframes w{${track.map(([when, x, y]) => `${pct(when)}{transform:${put(x, y)}}`).join("")}}`,
-    `.f{animation:f ${r1(total)}s step-end infinite;transform-origin:32px 0}@keyframes f{${track.map(([when, , , d]) => `${pct(when)}{transform:scaleX(${d})}`).join("")}}`,
-    `.hop{animation-name:hop}@keyframes hop{${during("hop")}}.swim{animation-name:swim}@keyframes swim{${during("swim")}}`,
-    `.splash{animation-name:splash}@keyframes splash{${steps([[0, 0], ...splashes.flatMap((when) => [[when, 1], [when + 0.3, 0]]), [total, 0]])}}`,
-    `.v1{animation:v 2.4s step-end infinite}.v2{animation:v 2.4s step-end -1.2s infinite}@keyframes v{0%{opacity:1}50%,100%{opacity:.35}}`,
-    `.fl{animation:fl .7s step-end infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes fl{0%{transform:scale(1,1)}33%{transform:scale(.86,1.14)}66%,100%{transform:scale(1.08,.88)}}`,
-    `.foam{animation:foam 3.2s ease-in-out infinite alternate}@keyframes foam{from{opacity:.35}to{opacity:.95}}`,
-    `.puff{animation:puff 3.6s linear infinite;opacity:0}@keyframes puff{0%{transform:translate(0,0) scale(.5);opacity:.9}100%{transform:translate(9px,-22px) scale(1.3);opacity:0}}`,
-    `.say1{animation:say 4s step-end infinite}.say2{animation:say 4s step-end -2s infinite}@keyframes say{0%{opacity:1}60%,100%{opacity:0}}`,
-    `.boat{animation:boat 3.6s ease-in-out infinite alternate}@keyframes boat{from{transform:translateY(-1px)}to{transform:translateY(2px)}}`,
-    `.beam{animation:beam 9s linear infinite}@keyframes beam{to{transform:rotate(360deg)}}`,
+    `@font-face{font-family:Fredoka;font-weight:400 600;src:url(data:font/woff2;base64,${font}) format("woff2")}text{font-family:Fredoka,ui-rounded,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}`,
+    `.a{animation-duration:${loop};animation-iteration-count:infinite;animation-timing-function:step-end;visibility:hidden}.a.s{visibility:visible}`,
+    `.w{animation:w ${loop} linear infinite;transform:${put(...stand(MAIN))}}@keyframes w{${track.map(([when, x, y]) => `${pct(when)}{transform:${put(x, y)}}`).join("")}}`,
+    `.f{animation:f ${loop} step-end infinite}@keyframes f{${track.map(([when, , , d]) => `${pct(when)}{transform:scaleX(${d})}`).join("")}}`,
+    `.land{animation-name:land}@keyframes land{${during("rest")}}.air{animation-name:air}@keyframes air{${during("hop")}}.swim{animation-name:swim}@keyframes swim{${during("swim")}}`,
+    `.splash{animation-name:splash}@keyframes splash{${steps([[0, 0], ...splashes.flatMap((when) => [[when, 1], [when + 0.35, 0]]), [total, 0]])}}`,
+    `.squish{animation:squish 1.6s ease-in-out infinite}@keyframes squish{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.95)}}`,
+    `.bob{animation:bob 1s ease-in-out infinite alternate}@keyframes bob{from{transform:rotate(-3deg)}to{transform:translateY(2.500px) rotate(3deg)}}`,
+    `.blink{animation:blink 3.4s step-end infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes blink{0%{transform:scaleY(1)}92%{transform:scaleY(.12)}96%,100%{transform:scaleY(1)}}`,
+    `.foam{animation:foam 3s ease-in-out infinite alternate}@keyframes foam{from{opacity:.35}to{opacity:1}}`,
+    `.puff{animation:puff 4.2s linear infinite;opacity:0}@keyframes puff{0%{transform:scale(.4);opacity:0}15%{opacity:.95}100%{transform:translate(10px,-26px) scale(1.5);opacity:0}}`,
+    `.ping{animation:ping 2.2s ease-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes ping{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.3);opacity:0}}`,
+    `.fire{animation:fire .8s ease-in-out infinite alternate}@keyframes fire{from{transform:scale(1,1)}to{transform:scale(.9,1.14)}}`,
+    `.say1{animation:say 4s ease-in-out infinite}.say2{animation:say 4s ease-in-out -2s infinite}@keyframes say{0%,45%{opacity:1}55%,92%{opacity:0}100%{opacity:1}}`,
+    `.coin{animation:coin 3s ease-in-out infinite}@keyframes coin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}.beat{animation:beat .9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 50%}@keyframes beat{to{transform:scale(1.18)}}`,
+    `.sway{animation:sway 2.6s ease-in-out infinite alternate}@keyframes sway{from{transform:translateY(-3px)}to{transform:translateY(4px)}}.ship{animation:ship 2.4s ease-in-out infinite alternate}@keyframes ship{from{transform:rotate(-2deg)}to{transform:translateY(2px) rotate(2deg)}}`,
+    `.drift{animation:drift 14s ease-in-out infinite alternate}@keyframes drift{from{transform:translateX(-9px)}to{transform:translateX(9px)}}.wave{animation:wave 1.4s ease-in-out infinite alternate}@keyframes wave{from{transform:skewY(-3deg)}to{transform:skewY(4deg)}}`,
+    `.twinkle{animation:twinkle 2.8s ease-in-out infinite alternate}@keyframes twinkle{from{opacity:.25}to{opacity:1}}.beam{animation:beam 11s linear infinite}@keyframes beam{to{transform:rotate(360deg)}}`,
   ];
   stops.forEach(({ from, to }, i) => css.push(`.n${i}{animation-name:n${i}}@keyframes n${i}{${span(from, to)}}.c${i}{animation-name:c${i}}@keyframes c${i}{${span(from, stops[i + 1]?.from ?? total)}}`));
-  const sprite = (picture) => Object.entries(picture).map(([fill, d]) => `<path fill="${fill}" d="${d}"/>`).join("");
-  const acts = stops.map(({ id, from, to }, i) => {
-    const clip = moru.clips[id], long = clip.reduce((sum, [ms]) => sum + ms, 0);
-    let when = from;
-    return clip.map(([ms, picture], j) => {
-      const start = when;
-      when += (ms / long) * (to - from);
-      css.push(`.k${i}_${j}{animation-name:k${i}_${j}}@keyframes k${i}_${j}{${span(start, when)}}`);
-      return `<g class="a k${i}_${j}${i || j ? "" : " s"}">${sprite(picture)}</g>`;
-    }).join("");
-  });
-  const strokes = moru.walk.filter((_, i) => i % 2 === 0).map((f, i, all) => {
-    if (!i) css.push(`.p{visibility:hidden;animation:p .8s step-end infinite}@keyframes p{0%{visibility:inherit}${100 / all.length + 1}%,100%{visibility:hidden}}`);
-    return `<g class="p" style="animation-delay:${r1(i * 0.2 - 0.8)}s">${sprite(f)}</g>`;
-  }).join("");
   css.push(`@media(prefers-reduced-motion:reduce){*{animation:none!important}}`);
 
-  // Labels, routes and the sea
+  const face = `<ellipse class="blink" cx="6" cy="-19" rx="2.100" ry="3" fill="#33345c"/><ellipse class="blink" cx="19" cy="-19" rx="2.100" ry="3" fill="#33345c"/><ellipse cx="12.500" cy="-14.500" rx="2.200" ry="1.500" fill="#33345c"/><path d="M9.500 -11.500q1.500 2 3 0q1.500 2 3 0" fill="none" stroke="#33345c" stroke-width="1.300" stroke-linecap="round"/><ellipse cx="1.500" cy="-12.500" rx="3" ry="1.900" fill="#ffb3bd"/><ellipse cx="22.500" cy="-12.500" rx="2.600" ry="1.900" fill="#ffb3bd"/>`;
+  const scarf = WINTER ? `<path fill="#ff8ba0" d="M-19 -9C-8 -3 14 -4 25 -8.500L25.500 -4C14 1 -8 1.500 -21 -3.500z"/><path fill="#ff8ba0" d="M-13 -4l7 2l-2 10l-7 -2z"/>` : "";
+  const body = `<path fill="#8f8bf0" d="M-20 -5C-30 -4 -36 -11 -37 -19C-31 -19 -28 -17 -26 -14C-26 -19 -23 -23 -18 -24C-16 -17 -15 -10 -20 -5z"/><path fill="#e3e1ee" d="M-25 0C-30 -22 -14 -36 3 -36C19 -36 29 -23 28 -8C28 -1 25 2 20 2H-18C-22 2 -24 2 -25 0z"/><path fill="#fff6e8" d="M-7 2C-11 -13 0 -23 12 -23C22 -23 28 -16 28 -8C28 -1 25 2 20 2z"/><path fill="#fff" fill-opacity=".7" d="M-13 -21C-11 -26 -6 -30 -1 -31C-3 -27 -8 -25 -13 -21z"/>${face}${scarf}`;
+  const feet = `<ellipse cx="-9" cy="2.500" rx="8" ry="4" fill="#8f8bf0"/><ellipse cx="15" cy="3" rx="8" ry="4" fill="#8f8bf0"/>`;
+  const splash = `<g fill="${c.foam}"><circle cx="-22" cy="-6" r="3"/><circle cx="-14" cy="-17" r="2.400"/><circle cx="24" cy="-8" r="3"/><circle cx="17" cy="-19" r="2.200"/><circle cx="1" cy="-25" r="2.600"/></g>`;
+  const walker = `<g class="w"><g transform="scale(${unit * 0.108})"><g class="f"><g class="a splash">${splash}</g><g class="a land s"><ellipse cy="4" rx="30" ry="7" fill="#5a4fa8" fill-opacity=".16"/><g class="squish">${body}${feet}</g></g><g class="a air">${body}${feet}</g><g class="a swim"><ellipse cy="-1" rx="36" ry="9" fill="${c.foam}" fill-opacity=".45"/><g clip-path="url(#sea)"><g class="bob"><g transform="translate(0 7)">${body}</g></g></g><path d="M-34 0q6 5 12 0t12 0t12 0t12 0t12 0" fill="none" stroke="${c.foam}" stroke-width="3" stroke-linecap="round"/></g></g>${stops.map(({ id }, i) => `<g class="a n${i}${i ? "" : " s"}"><g class="squish">${PROPS[id]}</g></g>`).join("")}</g></g>`;
+
   const label = (id, on) => {
-    const { title } = islands.get(id), size = id === MAIN ? 14 : 12, wide = title.length * size * 0.56 + 18, y = at[id][1] + sizeOf(id) * unit * 0.62 + 12, x = at[id][0] + (id === MAIN ? 34 : 0);
-    return `<rect x="${r1(x - wide / 2)}" y="${r1(y)}" width="${r1(wide)}" height="${size + 9}" rx="${(size + 9) / 2}" fill="${on ? c.on : c.name}"/><text x="${r1(x)}" y="${r1(y + size + 2.5)}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${on ? c.sea : c.nameInk}">${esc(title)}</text>`;
+    const text = islands.get(id).title, size = id === MAIN ? 15 : 12.5, wide = text.length * size * 0.57 + 22, x = at[id][0] + (id !== MAIN ? 0 : w > 500 ? 3 * unit : 2), y = at[id][1] + sizeOf(id) * unit * 0.72 + 5;
+    return `<rect x="${r1(x - wide / 2)}" y="${r1(y + 2)}" width="${r1(wide)}" height="${size + 11}" rx="${(size + 11) / 2}" fill="${c.drop}" fill-opacity=".25"/><rect x="${r1(x - wide / 2)}" y="${r1(y)}" width="${r1(wide)}" height="${size + 11}" rx="${(size + 11) / 2}" fill="${on ? c.on : c.pill}"/><text x="${r1(x)}" y="${r1(y + size + 3)}" text-anchor="middle" font-size="${size}" font-weight="500" fill="${on ? c.onInk : c.ink}">${esc(text)}</text>`;
   };
-  const route = `<path d="M${VOYAGE.map((id) => stand(id).map(r1).join(" ")).join("L")}z" fill="none" stroke="${c.route}" stroke-width="1.8" stroke-dasharray="1 7" stroke-linecap="round"/>`;
+  const route = `<path d="M${VOYAGE.map((id) => stand(id).map(r1).join(" ")).join("L")}z" fill="none" stroke="${c.dot}" stroke-width="3.500" stroke-dasharray=".1 12" stroke-linecap="round" stroke-opacity=".9"/>`;
   const bridges = [...islands.values()].flatMap((n) => n.dependsOn.map((other) => {
-    const [[ax, ay], [bx, by]] = [at[n.id], at[other]];
-    return `<path d="M${ax} ${ay}L${bx} ${by}" stroke="${mix("#0e1130", PAINT.trunk, c.light)}" stroke-width="7"/><path d="M${ax} ${ay}L${bx} ${by}" stroke="${mix("#0e1130", PAINT.wood, c.light)}" stroke-width="7" stroke-dasharray="4 1.5" transform="translate(0 -2)"/>`;
-  }));
-  const waves = [[], []];
-  let seed = 11;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let tries = 0; tries < 700 && waves[0].length + waves[1].length < (w * h) / 8500; tries++) {
-    const x = Math.round(24 + random() * (w - 60)), y = Math.round(24 + random() * (h - 48));
-    const near = Object.entries(at).some(([id, [ix, iy]]) => Math.hypot(x + 7 - ix, (y - iy) * 1.7) < (sizeOf(id) + 3) * unit * 1.4);
-    const written = [...Object.values(layout.seas).map(([sx, sy]) => [sx - 85, sy - 24, 170, 34]), [legend[0] - 14, legend[1] - 20, 260, 92], [ship[0] - 44, ship[1] - 50, 88, 90], [title[0] - 20, title[1] - 34, 190, 62], [compass[0] - 48, compass[1] - 58, 96, 100], [panel.x - 16, panel.y - 8, panel.w + 24, panel.h + 16], [at[MAIN][0] - 34 * unit, at[MAIN][1] - 10, 26 * unit, 18 * unit]]
-      .some(([bx, by, bw, bh]) => x > bx && x < bx + bw && y > by && y < by + bh);
-    if (!near && !written) waves[tries % 2].push(`M${x} ${y}h4v-2h5v2h4`);
-  }
-  const seaNames = Object.entries(layout.seas).map(([id, [x, y]]) => `<text class="sea" x="${x}" y="${y}" text-anchor="middle" font-size="${w > 500 ? 17 : 13}" fill="${c.seaName}">${esc(seas.get(id).title)}</text>`);
-  // The ship at the pier carries the latest release of the main project.
-  const { release } = activity.repos[MAIN];
-  const tag = release && release.length * 7 + 16;
-  const boat = !release ? "" : `<g transform="translate(${ship})"><ellipse cy="4" rx="${unit * 5}" ry="${unit * 2}" fill="${c.shoal}"/><g class="boat">${s.box(PAINT.dark, -1, -3, -0.3, 2, 6, 0.6)}${s.box(PAINT.coral, -1.2, -3.2, 0.3, 2.4, 6.4, 0.6)}${s.box(PAINT.wall, -0.7, -2.6, 0.9, 1.4, 1.5, 1.4)}${s.windowLeft(-0.4, -1.1, 1.3)}${s.box(PAINT.gold, -0.7, 0.9, 0.9, 1.4, 1.5, 0.9)}${s.box(PAINT.trunk, -0.1, -0.2, 0.9, 0.25, 0.25, 5.4)}${s.face(PAINT.wall, 0, [0.1, 0.2, 6], [0.1, 3, 2.4], [0.1, 0.2, 2.1])}${s.face(PAINT.roof, 0, [0.1, -0.4, 5.6], [0.1, -2.2, 2.9], [0.1, -0.4, 2.9])}</g><rect x="${-tag / 2}" y="${unit * 2.6}" width="${tag}" height="19" rx="9.5" fill="${c.name}"/><text y="${unit * 2.6 + 13.5}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${c.nameInk}">${esc(release)}</text></g>`;
-  const drawn = new Date(activity.drawn).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const heading = `<text class="sea" x="${title[0]}" y="${title[1]}" font-size="${w > 500 ? 27 : 21}" style="letter-spacing:.5px" fill="${c.ink}">Stark’s Atlas</text><text x="${title[0] + 1}" y="${title[1] + 19}" font-size="11.5" fill="${c.soft}">${islands.size} projects · ${drawn}</text>`;
-  const [cx, cy] = compass;
-  const rose = [45, 135, 225, 315, 0, 90, 180, 270].map((turn, i) => {
-    const long = i < 4 ? 19 : 33;
-    return `<g transform="rotate(${turn})"><path d="M0 ${-long}L6 -6L0 0z" fill="${c.frame}"/><path d="M0 ${-long}L-6 -6L0 0z" fill="${turn ? c.name : PAINT.coral}" stroke="${c.frame}" stroke-width=".8"/></g>`;
-  }).join("");
+    const [[ax, ay], [bx, by]] = [at[n.id], at[other]], bend = `M${ax} ${ay}Q${(ax + bx) / 2} ${(ay + by) / 2 - 16} ${bx} ${by}`;
+    return `<path d="${bend}" transform="translate(0 4)" fill="none" stroke="${t.tone(C.wood, 0.25)}" stroke-width="11"/><path d="${bend}" fill="none" stroke="${t.tone(C.wood)}" stroke-width="11"/><path d="${bend}" fill="none" stroke="${t.tone(C.peach)}" stroke-width="9" stroke-dasharray="5 2.500"/>`;
+  })).join("");
+  const puffy = clouds.map(([x, y, k], i) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="6" cy="34" rx="34" ry="7" fill="${c.drop}" fill-opacity=".16"/><g class="drift" style="animation-delay:${-i * 5}s" fill="${c.cloud}"><circle cx="-20" cy="2" r="13"/><circle cx="-2" cy="-7" r="19"/><circle cx="20" cy="1" r="14"/><rect x="-33" y="0" width="67" height="15" rx="7.500"/></g></g>`).join("");
+  const sparkle = Array.from({ length: Math.round((w * h) / 15000) }, (_, i) => [((i * 197 + 61) % (w - 40)) + 20, ((i * 331 + 97) % (h - 40)) + 20]).filter(([x, y]) => !Object.entries(at).some(([id, [a, b]]) => Math.hypot(x - a, (y - b) * 1.6) < (sizeOf(id) + 2.5) * unit * 1.45) && !(x > title[0] - 20 && x < title[0] + 220 && y < title[1] + 40))
+    .map(([x, y], i) => (c.night ? `<path class="twinkle" style="animation-delay:${-(i % 5) * 0.7}s" fill="#c7caff" d="M${x} ${y - 4}q.7 3.300 4 4q-3.300 .7 -4 4q-.7 -3.300 -4 -4q3.300 -.7 4 -4z"/>` : `<path class="twinkle" style="animation-delay:${-(i % 5) * 0.7}s" d="M${x} ${y}q5 -5 10 0t10 0" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>`)).join("");
+
+  const { release, stars } = activity.repos[MAIN], tag = (release ?? "").length * 7.4 + 20;
+  const ship = !release ? "" : place(boat, `<ellipse cy="9" rx="40" ry="11" fill="${c.shoal}"/><g class="ship"><path d="M2 -10V-46" stroke="${t.tone(C.wood)}" stroke-width="3" stroke-linecap="round"/><path fill="${t.tone(C.white)}" stroke="${t.tone(C.white)}" stroke-width="3" stroke-linejoin="round" d="M7 -43Q26 -30 25 -15H7z"/><path fill="${t.tone(C.pink)}" stroke="${t.tone(C.pink)}" stroke-width="3" stroke-linejoin="round" d="M-3 -39Q-18 -27 -18 -15H-3z"/><path fill="${t.tone(C.lilac)}" d="M-30 -10H32Q30 11 14 12H-12Q-27 11 -30 -10z"/><path fill="${t.tone(C.white)}" d="M-31 -12H33a2 2 0 0 1 0 5H-31a2 2 0 0 1 0 -5z"/><circle cx="-10" cy="2" r="2.800" fill="${c.window}"/><circle cx="1" cy="2" r="2.800" fill="${c.window}"/><circle cx="12" cy="2" r="2.800" fill="${c.window}"/></g><rect x="${r1(-tag / 2)}" y="22" width="${r1(tag)}" height="22" rx="11" fill="${c.pill}"/><text y="37" text-anchor="middle" font-size="12" font-weight="500" fill="${c.ink}">${esc(release)}</text>`);
+
   const week = activity.merged.reduce((n, d) => n + d.count, 0);
-  const key2 = [
-    [`<path d="M0 -10v12M0 -10l10 3l-10 3z" fill="${PAINT.teal}" stroke="${PAINT.teal}" stroke-width="1.5"/>`, "changed in the last 7 days"],
-    [`<path d="M-2 -3h14" stroke="${mix("#0e1130", PAINT.wood, c.light)}" stroke-width="6" stroke-dasharray="3.5 1.2"/>`, "a bridge: one depends on the other"],
-    [`<path d="M-1 -9h9v9h-9z" fill="${mix("#0e1130", PAINT.roof, Math.max(c.light, 0.8))}"/>`, `cargo: ${week} changes merged in 7 days`],
-    [`<path d="M-3 -4h14l-3 5h-8zM4 -5v-6l5 5z" fill="${mix("#13174a", PAINT.coral, Math.max(c.light, 0.8))}"/>`, "ship: the latest release"],
-  ].map(([mark, text], i) => `<g transform="translate(${legend[0]} ${legend[1] + i * 20})">${mark}<text x="20" y="0" font-size="12" fill="${c.soft}">${text}</text></g>`).join("");
+  const heading = `<text x="${title[0]}" y="${title[1]}" font-size="${w > 500 ? 32 : 26}" font-weight="600" fill="${c.ink}">Stark’s Atlas</text><text x="${title[0] + 1}" y="${title[1] + 23}" font-size="14" font-weight="500" fill="${c.soft}">${week} changes merged in 7 days</text>`;
+  const chips = [
+    [`<path d="M-3 6V-7" stroke="${c.soft}" stroke-width="2" stroke-linecap="round"/><path fill="${C.mint}" d="M-2 -7h11v7h-11z"/>`, "changed in 7 days", 146],
+    [`<path d="M-5 3Q3 -6 11 3" fill="none" stroke="${C.wood}" stroke-width="4.500"/>`, "depends on", 100],
+    [`<path fill="${C.lilac}" d="M-5 0h16q-1 7 -5 7h-6q-4 0 -5 -7z"/><path fill="${C.pink}" d="M2 -1v-8q6 3 6 8z"/>`, "latest release", 0],
+  ];
+  let along = 0;
+  const legendRow = chips.map(([mark, text, wide], i) => { const spot = legend[2] ? [legend[0] + along, legend[1]] : [legend[0], legend[1] + i * 21]; along += wide; return place(spot, `${mark}<text x="18" y="4.500" font-size="12" font-weight="600" fill="${c.soft}">${text}</text>`); }).join("");
 
-  const px = panel.x + 18, chars = Math.floor((panel.w - 36) / 6.7);
+  const px = card.x + 20, chars = Math.floor((card.w - 40) / 6.9), tint = { "agent-tools": C.lilac, "apps-and-games": C.pink, "server-projects": C.mint };
   const cards = stops.map(({ id }, i) => {
-    const n = islands.get(id), { language, stars, release } = activity.repos[id];
-    let y = panel.y + 28;
-    const out = [`<text x="${px}" y="${y}" font-size="12" fill="${c.soft}">${esc([seas.get(n.domain).title, language].filter(Boolean).join(" · "))}</text>`];
-    out.push(`<text x="${px}" y="${(y += 26)}" font-size="20" font-weight="700" fill="${c.ink}">${esc(n.title)}</text>`);
+    const n = islands.get(id), group = groups.get(n.domain).title, wide = group.length * 6.7 + 20;
+    let y = card.y + 20;
+    const out = [`<rect x="${px}" y="${y}" width="${r1(wide)}" height="21" rx="10.500" fill="${tint[n.domain] ?? C.sky}"/><text x="${r1(px + wide / 2)}" y="${y + 14.8}" text-anchor="middle" font-size="11.500" font-weight="500" fill="#33345c">${esc(group)}</text>`];
+    out.push(`<text x="${px}" y="${(y += 48)}" font-size="21" font-weight="600" fill="${c.ink}">${esc(n.title)}</text>`);
     y += 5;
-    for (const line of wrap(n.text, chars)) out.push(`<text x="${px}" y="${(y += 18)}" font-size="13" fill="${c.soft}">${esc(line)}</text>`);
+    for (const line of wrap(n.text, chars)) out.push(`<text x="${px}" y="${(y += 18)}" font-size="13" font-weight="400" fill="${c.soft}">${esc(line)}</text>`);
     const links = [...n.dependsOn.map((d) => ["Depends on", d]), ...[...islands.values()].filter((m) => m.dependsOn.includes(id)).map((m) => ["Used by", m.id])];
-    for (const [how, other] of links) out.push(`<text x="${px}" y="${(y += 24)}" font-size="13" fill="${c.soft}">${how} <tspan fill="${c.on}" font-weight="600">${esc(islands.get(other).title)}</tspan></text>`);
-    if (id === MAIN) out.push(`<text x="${px}" y="${(y += 25)}" font-size="13" font-weight="600" fill="${c.ink}">★ ${stars}<tspan dx="12">${esc(release ?? "")}</tspan></text>`);
-    out.push(`<text x="${px}" y="${panel.y + panel.h - 16}" font-size="12" fill="${c.soft}">Next stop: ${esc(islands.get(VOYAGE[(i + 1) % VOYAGE.length]).title)}</text>`);
-    return `<g class="a c${i}${i ? "" : " s"}">${out.join("")}</g>`;
-  });
-  const [lx, ly] = s.at(0.95, -1.95, P + 10.4).split(" ").map(Number);
-  const beam = c.beam && activity.repos[MAIN].changed ? `<g transform="translate(${r1(at[MAIN][0] + lx)} ${r1(at[MAIN][1] + ly)}) scale(1 .5)"><g class="beam" fill="#ffe2a0" fill-opacity="${c.beam}"><path d="M0 0L190 -34V34zM0 0L-190 -34V34z"/><path d="M0 0L120 -21.5V21.5zM0 0L-120 -21.5V21.5z"/></g></g>` : "";
+    for (const [how, other] of links) out.push(`<text x="${px}" y="${(y += 25)}" font-size="13" font-weight="400" fill="${c.soft}">${how} <tspan fill="${c.on}" font-weight="500">${esc(islands.get(other).title)}</tspan></text>`);
+    if (id === MAIN) out.push(`<text x="${px}" y="${(y += 26)}" font-size="14" font-weight="500" fill="${c.ink}"><tspan fill="#ffc34d">★</tspan> ${stars}</text>`);
+    const tall = y + 22 - card.y;
+    return `<g class="a c${i}${i ? "" : " s"}"><rect x="${card.x}" y="${card.y + 4}" width="${card.w}" height="${tall}" rx="22" fill="${c.drop}" fill-opacity=".22"/><rect x="${card.x}" y="${card.y}" width="${card.w}" height="${tall}" rx="22" fill="${c.card}"/>${out.join("")}</g>`;
+  }).join("\n");
+  const [lx, ly] = t.xy(0, 0, TOP + 0.8 + 9.7);
+  const beam = c.night && activity.repos[MAIN].changed ? place([r1(at[MAIN][0] + lx), r1(at[MAIN][1] + ly)], `<g transform="scale(1 .5)"><g class="beam" fill="#ffe9a8" fill-opacity=".13"><path d="M0 0L170 -34Q184 0 170 34zM0 0L-170 -34Q-184 0 -170 34z"/><path d="M0 0L105 -21Q114 0 105 21zM0 0L-105 -21Q-114 0 -105 21z"/></g></g>`) : "";
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>A sea chart of Stark's projects</title><style>${css.join("")}</style>
-<defs><clipPath id="card"><rect width="${w}" height="${h}" rx="12"/></clipPath><clipPath id="water"><rect width="64" height="42"/></clipPath></defs><g clip-path="url(#card)">
-<rect width="${w}" height="${h}" fill="${c.sea}"/>${waves.map((d, i) => `<path class="v${i + 1}" d="${d.join("")}" fill="none" stroke="${c.wave}" stroke-width="2"/>`).join("")}
-${shallows}${seaNames.join("")}${route}${bridges.join("")}
-${land.join("\n")}
-${boat}${beam}${heading}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>A small sea of Stark's projects</title>
+<!-- Lettering: Fredoka, Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One), SIL Open Font License 1.1: https://openfontlicense.org, full text in fredoka-OFL.txt. The drawing itself is original. -->
+<style>${css.join("")}</style>
+<defs><clipPath id="all"><rect width="${w}" height="${h}" rx="24"/></clipPath><clipPath id="sea"><rect x="-50" y="-60" width="100" height="60"/></clipPath></defs><g clip-path="url(#all)">
+<rect width="${w}" height="${h}" fill="${c.sea}"/>${sparkle}${water}${route}${bridges}
+${land}
+${ship}${beam}${heading}${legendRow}
 ${[...islands.keys()].map((id) => label(id, false)).join("")}${stops.map(({ id }, i) => `<g class="a n${i}${i ? "" : " s"}">${label(id, true)}</g>`).join("")}
-<g transform="translate(${cx} ${cy})">${rose}<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="${c.frame}">N</text></g>${key2}
-<rect x="${panel.x}" y="${panel.y}" width="${panel.w}" height="${panel.h}" rx="10" fill="${c.card}" stroke="${c.edge}"/>${cards.join("\n")}
-<rect x="7" y="7" width="${w - 14}" height="${h - 14}" rx="7" fill="none" stroke="${c.frame}" stroke-width="1"/><rect x="10.5" y="10.5" width="${w - 21}" height="${h - 21}" rx="4" fill="none" stroke="${c.frame}" stroke-width="3" stroke-dasharray="20 20"/><rect x="14" y="14" width="${w - 28}" height="${h - 28}" rx="2" fill="none" stroke="${c.frame}" stroke-width="1"/>
-<g class="w"><g class="f" shape-rendering="crispEdges">${acts.join("")}<g class="a hop">${strokes}</g><g class="a swim"><g clip-path="url(#water)">${strokes}</g><path d="M4 43h12v2h32v-2h12" fill="none" stroke="${c.light === 1 ? "#ffffff" : c.wave}" stroke-width="2"/></g><path class="a splash" d="M6 38h3v3h-3zM12 28h3v4h-3zM20 20h3v4h-3zM42 20h3v4h-3zM50 28h3v4h-3zM56 38h3v3h-3zM0 32h2v3h-2zM62 32h2v3h-2z" fill="${c.light === 1 ? "#ffffff" : "#8f98de"}"/></g></g>
+${puffy}
+${cards}
+${walker}
 </g></svg>
-`;
+`.replace(/(\d\.\d)00\b/g, "$1");
 }
 
 for (const [size, layout] of Object.entries(LAYOUTS))

@@ -2,8 +2,8 @@
 
 <p><a href="https://ontologyatlas.com/en/">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="map/narrow-night.svg" />
-    <source media="(max-width: 600px)" srcset="map/narrow-day.svg" />
+    <source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="map/narrow-night.svg" />
+    <source media="(max-width: 480px)" srcset="map/narrow-day.svg" />
     <source media="(prefers-color-scheme: dark)" srcset="map/wide-night.svg" />
     <img src="map/wide-day.svg" width="100%" alt="A sea chart of Stark's projects. Each project is an island with its own landmark; Ontology Atlas is the largest, with a lighthouse, and the cargo on its pier counts the changes merged on each of the last seven days. A ship beside the pier carries the latest release. Moru, a small seal, swims from island to island while a card describes each one." />
   </picture>

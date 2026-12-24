@@ -5,7 +5,7 @@
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="map/narrow-night.svg" />
     <source media="(max-width: 600px)" srcset="map/narrow-day.svg" />
     <source media="(prefers-color-scheme: dark)" srcset="map/wide-night.svg" />
-    <img src="map/wide-day.svg" width="100%" alt="A sea chart of Stark's projects. Each project is an island with its own landmark; Ontology Atlas is the largest, with a lighthouse, and the cargo on its pier counts the changes merged on each of the last seven days. Moru, a small seal, swims from island to island while a card describes each one." />
+    <img src="map/wide-day.svg" width="100%" alt="A sea chart of Stark's projects. Each project is an island with its own landmark; Ontology Atlas is the largest, with a lighthouse, and the cargo on its pier counts the changes merged on each of the last seven days. A ship beside the pier carries the latest release. Moru, a small seal, swims from island to island while a card describes each one." />
   </picture>
 </a></p>
 
@@ -29,6 +29,6 @@ A desktop app where you and your agent keep one map of your code, as Markdown fi
 
 ## This chart is an Atlas folder
 
-Nothing at the top is a stock widget. [`map/draw.mjs`](map/draw.mjs) draws one island for each project in [`atlas/`](atlas), a folder of Markdown in the format Ontology Atlas opens, and the counts are read from GitHub every day. Clone this repository and open `atlas/` in the app to walk it yourself. The seal is Moru, who also greets you there. Switch GitHub between light and dark and the chart goes from day to night.
+Nothing at the top is a stock widget. [`map/draw.mjs`](map/draw.mjs) draws one island for each project in [`atlas/`](atlas), a folder of Markdown in the format Ontology Atlas opens, and the counts are read from GitHub every day. Clone this repository and open `atlas/` in the app to walk it yourself. The seal is Moru, who also greets you there. Switch GitHub between light and dark and the chart goes from day to night. Come back in spring and the snow will have turned to blossom.
 
 [Blog (Korean)](https://curiousjinan.tistory.com/) · [X](https://x.com/stark9777)

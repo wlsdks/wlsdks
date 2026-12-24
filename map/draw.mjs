@@ -21,12 +21,12 @@ const MAIN = "ontology-atlas";
 const VOYAGE = [MAIN, "reactor", "looprelay", "framo", "dorandoran", "dockline", "shoot", "stark-bank", "grpc-server-example", "attunegraph", "muse-agent"];
 const LAYOUTS = {
   wide: {
-    w: 846, h: 600, unit: 7, panel: { x: 588, y: 356, w: 230, h: 216 }, compass: [66, 520], legend: [122, 524],
+    w: 846, h: 600, unit: 7, panel: { x: 588, y: 338, w: 230, h: 234 }, compass: [66, 520], legend: [122, 512], title: [36, 58], ship: [66, 292],
     at: { [MAIN]: [236, 172], reactor: [392, 256], looprelay: [410, 104], framo: [552, 96], dorandoran: [716, 112], dockline: [670, 256], shoot: [528, 300], "stark-bank": [466, 416], "grpc-server-example": [470, 530], attunegraph: [268, 398], "muse-agent": [92, 382] },
     seas: { "agent-tools": [212, 318], "apps-and-games": [626, 182], "server-projects": [396, 344] },
   },
   narrow: {
-    w: 390, h: 1036, unit: 6, panel: { x: 24, y: 836, w: 342, h: 176 }, compass: [62, 778], legend: [112, 768],
+    w: 390, h: 1056, unit: 6, panel: { x: 24, y: 836, w: 342, h: 196 }, compass: [62, 778], legend: [112, 758], title: [28, 50], ship: [58, 236],
     at: { [MAIN]: [226, 136], reactor: [312, 268], looprelay: [198, 330], framo: [318, 392], dorandoran: [196, 446], dockline: [316, 512], shoot: [192, 572], "stark-bank": [312, 632], "grpc-server-example": [186, 690], attunegraph: [70, 510], "muse-agent": [72, 372] },
     seas: {},
   },
@@ -35,7 +35,13 @@ const THEMES = {
   day: { sea: "#bccbf2", shoal: "#d6e0fa", wave: "#93a6de", route: "#7486c8", frame: "#39406f", ink: "#1d2140", soft: "#525a86", name: "#fbfbff", nameInk: "#1d2140", seaName: "#7f90cd", on: "#4d58c4", card: "#fbfbff", edge: "#a9b7e4", light: 1, window: "#50569c", beam: 0 },
   night: { sea: "#0e1130", shoal: "#1a1f4a", wave: "#2f3670", route: "#525ba4", frame: "#8d94d6", ink: "#f4f2ea", soft: "#abb0dc", name: "#1a1e45", nameInk: "#d9dbf3", seaName: "#4a5296", on: "#a5abff", card: "#151939", edge: "#343b78", light: 0.68, window: "#ffe2a0", beam: 0.13 },
 };
-const PAINT = { sand: "#f6e3bd", grass: "#9cc79a", leaf: "#6aa583", trunk: "#a5785a", wall: "#fff6e6", stone: "#c3c5d3", roof: "#6d73d2", coral: "#ee8d84", dark: "#50569c", wood: "#cf9f74", gold: "#f2c46d", teal: "#3fbfae" };
+const PAINT = { sand: "#f6e3bd", grass: "#9cc79a", trunk: "#a5785a", wall: "#fff6e6", stone: "#c3c5d3", roof: "#6d73d2", coral: "#ee8d84", dark: "#50569c", wood: "#cf9f74", gold: "#f2c46d", teal: "#3fbfae" };
+
+// The chart is redrawn every day, so the islands follow the seasons in Seoul.
+const SEASON = ["winter", "spring", "summer", "autumn"][Math.floor((Number(activity.drawn.slice(5, 7)) % 12) / 3)];
+const LEAF = { winter: "#5f967c", spring: "#f0a9bd", summer: "#5fa37b", autumn: "#e0934f" }[SEASON];
+const TUFT = { winter: "#fbfcff", spring: "#f3bccb", summer: "#86b888", autumn: "#d9b36a" }[SEASON];
+const GROUND = { dockline: "#b4b8cc", reactor: "#a9a3bd", dorandoran: "#eccb93", "stark-bank": "#b9cf98", attunegraph: "#86bdb0", "grpc-server-example": "#a8c78c" };
 
 const r1 = (n) => Math.round(n * 10) / 10;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -55,7 +61,7 @@ function wrap(text, max) {
 // Solid shapes on a 2:1 grid: x runs down to the right, y down to the left, z up.
 function solids(unit, c) {
   const at = (x, y, z) => `${r1((x - y) * unit)} ${r1(((x + y) * unit) / 2 - z * unit)}`;
-  const face = (color, shade, ...points) => `<path fill="${mix("#0e1130", mix(color, "#2a2f6b", shade), c.light)}" d="M${points.map((p) => at(...p)).join("L")}z"/>`;
+  const face = (color, shade, ...points) => `<path fill="${mix("#13174a", mix(color, "#2a2f6b", shade), c.light)}" d="M${points.map((p) => at(...p)).join("L")}z"/>`;
   const flat = (color, ...points) => `<path fill="${color}" d="M${points.map((p) => at(...p)).join("L")}z"/>`;
   const box = (color, x, y, z, w, d, h) =>
     face(color, 0.16, [x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]) +
@@ -63,12 +69,13 @@ function solids(unit, c) {
     face(color, 0, [x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]);
   const gable = (color, x, y, z, w, d, h) =>
     face(color, 0.05, [x - 0.2, y + d + 0.2, z], [x + w + 0.2, y + d + 0.2, z], [x + w + 0.2, y + d / 2, z + h], [x - 0.2, y + d / 2, z + h]) +
+    (SEASON === "winter" ? face(TUFT, 0, [x - 0.2, y + d * 0.8, z + h * 0.45], [x + w * 0.3, y + d * 0.86, z + h * 0.34], [x + w * 0.6, y + d * 0.76, z + h * 0.52], [x + w + 0.2, y + d * 0.82, z + h * 0.42], [x + w + 0.2, y + d / 2, z + h], [x - 0.2, y + d / 2, z + h]) : "") +
     face(color, 0.34, [x + w + 0.2, y - 0.2, z], [x + w + 0.2, y + d + 0.2, z], [x + w + 0.2, y + d / 2, z + h]);
   const spire = (color, x, y, z, w, h) =>
     face(color, 0.05, [x, y + w, z], [x + w, y + w, z], [x + w / 2, y + w / 2, z + h]) + face(color, 0.34, [x + w, y, z], [x + w, y + w, z], [x + w / 2, y + w / 2, z + h]);
   const windowLeft = (x, y, z, w = 0.6, h = 0.7) => flat(c.window, [x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]);
   const windowRight = (x, y, z, w = 0.6, h = 0.7) => flat(c.window, [x, y, z], [x, y + w, z], [x, y + w, z + h], [x, y, z + h]);
-  const tree = (x, y, z = 1.2) => box(PAINT.trunk, x + 0.3, y + 0.3, z, 0.4, 0.4, 0.6) + box(PAINT.leaf, x, y, z + 0.6, 1, 1, 1) + box(PAINT.leaf, x + 0.2, y + 0.2, z + 1.6, 0.6, 0.6, 0.7);
+  const tree = (x, y, z = 1.2) => box(PAINT.trunk, x + 0.3, y + 0.3, z, 0.4, 0.4, 0.6) + box(LEAF, x, y, z + 0.6, 1, 1, 1) + box(SEASON === "winter" ? TUFT : LEAF, x + 0.2, y + 0.2, z + 1.6, 0.6, 0.6, SEASON === "winter" ? 0.4 : 0.7);
 
   const slab = (tiles, color, z, h) => {
     const has = new Set(tiles.map(String)), sides = [], tops = [];
@@ -77,13 +84,23 @@ function solids(unit, c) {
       if (!has.has(`${x + 1},${y}`)) sides.push(face(color, 0.38, [x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + h], [x + 1, y, z + h]));
       tops.push(`M${[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map((p) => at(...p, z + h)).join("L")}z`);
     }
-    const top = mix("#0e1130", color, c.light);
+    const top = mix("#13174a", color, c.light);
     return sides.join("") + `<path fill="${top}" stroke="${top}" stroke-width=".5" d="${tops.join("")}"/>`;
   };
-  return { at, box, gable, spire, windowLeft, windowRight, tree, slab, flat, face };
+  const patches = (tiles, color, z) => {
+    const top = mix("#13174a", color, c.light);
+    return `<path fill="${top}" stroke="${top}" stroke-width=".5" d="${tiles.map(([x, y]) => `M${[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map((p) => at(...p, z)).join("L")}z`).join("")}"/>`;
+  };
+  return { patches, at, box, gable, spire, windowLeft, windowRight, tree, slab, flat, face };
 }
 
 const hash = (text) => [...text].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+// Soft-edged patches of snow, blossom or fallen leaves.
+function drift(id, x, y) {
+  const seed = hash(id) % 97, wave = Math.sin(x * 0.9 + seed) + Math.sin(y * 1.1 + seed * 2.3) + Math.sin((x + y) * 0.7 + seed * 0.7);
+  const grain = Math.abs(Math.sin(x * 127.1 + y * 311.7 + seed) * 43758.5) % 1;
+  return wave + grain * 1.5 > 1.75;
+}
 function shore(id, size) {
   const seed = hash(id), tiles = [];
   for (let x = -12; x < 12; x++) for (let y = -12; y < 12; y++) {
@@ -116,7 +133,7 @@ const LANDMARKS = {
 const sizeOf = (id) => (id === MAIN ? 6.4 : 4.3);
 
 function draw(layout, c) {
-  const { w, h, unit, panel, compass, legend, at } = layout;
+  const { w, h, unit, panel, compass, legend, title, ship, at } = layout;
   const s = solids(unit, c);
   for (const id of islands.keys()) if (!at[id] || !LANDMARKS[id] || !moru.clips[id] || !VOYAGE.includes(id)) throw new Error(`${id} needs a place in LAYOUTS, a LANDMARK, a stop in VOYAGE and a clip in moru.json`);
 
@@ -124,8 +141,13 @@ function draw(layout, c) {
   const land = [...islands.keys()].sort((a, b) => at[a][1] - at[b][1]).map((id) => {
     const size = sizeOf(id), changed = activity.repos[id].changed;
     const flag = changed ? s.box(PAINT.wall, -size + 1.6, -1.2, G, 0.25, 0.25, 3) + s.flat(PAINT.teal, [-size + 1.85, -1, G + 3], [-size + 3.5, -1, G + 2.5], [-size + 1.85, -1, G + 2]) : "";
-    return `<g transform="translate(${at[id]})"><ellipse cx="0" cy="2" rx="${r1((size + 1.6) * unit * 1.35)}" ry="${r1((size + 1.6) * unit * 0.68)}" fill="${c.shoal}"/>${s.slab(shore(id, size), PAINT.sand, 0, 0.6)}${s.slab(shore(id, size - 0.9), PAINT.grass, 0.6, 0.6)}${id === MAIN ? pier() + flag + LANDMARKS[id](s) : `${flag}<g transform="translate(${-unit * 0.3} ${-unit * 0.35}) scale(1.2) translate(0 ${unit * 0.2})">${LANDMARKS[id](s)}</g>`}</g>`;
+    return `<g transform="translate(${at[id]})"><ellipse cx="0" cy="2" rx="${r1((size + 1.6) * unit * 1.35)}" ry="${r1((size + 1.6) * unit * 0.68)}" fill="${c.shoal}"/>${rocks(id, size)}${s.slab(shore(id, size), PAINT.sand, 0, 0.6)}${s.slab(shore(id, size - 0.9), GROUND[id] ?? PAINT.grass, 0.6, 0.6)}${s.patches(shore(id, size - 0.9).filter(([x, y]) => drift(id, x, y)), TUFT, G)}${id === MAIN ? pier() + flag + LANDMARKS[id](s) : `${flag}<g transform="translate(${-unit * 0.3} ${-unit * 0.35}) scale(1.2) translate(0 ${unit * 0.2})">${LANDMARKS[id](s)}</g>`}</g>`;
   });
+
+  function rocks(id, size) {
+    const turn = 2.1 + (hash(id) % 60) / 100, x = (size + 0.9) * Math.cos(turn), y = (size + 0.9) * Math.sin(turn);
+    return s.box(PAINT.stone, x, y, -0.2, 0.9, 0.8, 0.7) + s.box(PAINT.stone, x - 0.2, y + 1, -0.2, 0.6, 0.6, 0.4);
+  }
 
   // The pier of the main island: one stack of cargo for each of the last seven full days.
   function pier() {
@@ -145,7 +167,7 @@ function draw(layout, c) {
   // Where Moru stands, and the way there: hop in, swim, hop out.
   const stand = (id) => [at[id][0] - unit * (id === MAIN ? 2.4 : 3.6), at[id][1] + unit * (id === MAIN ? 1.6 : 1.2)];
   const HOP = 0.45, SPEED = 105, STAY = 4;
-  const track = [], stops = [];
+  const track = [], stops = [], splashes = [];
   let t = 0;
   VOYAGE.forEach((id, i) => {
     stops.push({ id, from: t, to: t + STAY });
@@ -157,9 +179,11 @@ function draw(layout, c) {
     const from = [ax + ux * out, ay + uy * out * 0.8], to = [bx - ux * back, by - uy * back * 0.8];
     const hop = (p, q) => { for (let k = 0; k < 5; k++) track.push([t + (HOP * k) / 5, p[0] + ((q[0] - p[0]) * k) / 5, p[1] + ((q[1] - p[1]) * k) / 5 - 26 * Math.sin((Math.PI * k) / 5), face, "hop"]); t += HOP; };
     hop([ax, ay], from);
+    splashes.push(t);
     const swim = Math.max(0.5, Math.hypot(to[0] - from[0], to[1] - from[1]) / SPEED);
     for (let k = 0; k < 8; k++) track.push([t + (swim * k) / 8, from[0] + ((to[0] - from[0]) * k) / 8, from[1] + ((to[1] - from[1]) * k) / 8 + (k % 2 ? 2 : 0), face, "swim"]);
     t += swim;
+    splashes.push(t - 0.15);
     hop(to, [bx, by]);
   });
   const total = t;
@@ -177,8 +201,10 @@ function draw(layout, c) {
     `.w{animation:w ${r1(total)}s linear infinite;transform:${put(...stand(MAIN))}}@keyframes w{${track.map(([when, x, y]) => `${pct(when)}{transform:${put(x, y)}}`).join("")}}`,
     `.f{animation:f ${r1(total)}s step-end infinite;transform-origin:32px 0}@keyframes f{${track.map(([when, , , d]) => `${pct(when)}{transform:scaleX(${d})}`).join("")}}`,
     `.hop{animation-name:hop}@keyframes hop{${during("hop")}}.swim{animation-name:swim}@keyframes swim{${during("swim")}}`,
+    `.splash{animation-name:splash}@keyframes splash{${steps([[0, 0], ...splashes.flatMap((when) => [[when, 1], [when + 0.3, 0]]), [total, 0]])}}`,
     `.v1{animation:v 2.4s step-end infinite}.v2{animation:v 2.4s step-end -1.2s infinite}@keyframes v{0%{opacity:1}50%,100%{opacity:.35}}`,
     `.fl{animation:fl .7s step-end infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes fl{0%{transform:scale(1,1)}33%{transform:scale(.86,1.14)}66%,100%{transform:scale(1.08,.88)}}`,
+    `.boat{animation:boat 3.6s ease-in-out infinite alternate}@keyframes boat{from{transform:translateY(-1px)}to{transform:translateY(2px)}}`,
     `.beam{animation:beam 9s linear infinite}@keyframes beam{to{transform:rotate(360deg)}}`,
   ];
   stops.forEach(({ from, to }, i) => css.push(`.n${i}{animation-name:n${i}}@keyframes n${i}{${span(from, to)}}.c${i}{animation-name:c${i}}@keyframes c${i}{${span(from, stops[i + 1]?.from ?? total)}}`));
@@ -215,11 +241,17 @@ function draw(layout, c) {
   for (let tries = 0; tries < 700 && waves[0].length + waves[1].length < (w * h) / 8500; tries++) {
     const x = Math.round(24 + random() * (w - 60)), y = Math.round(24 + random() * (h - 48));
     const near = Object.entries(at).some(([id, [ix, iy]]) => Math.hypot(x + 7 - ix, (y - iy) * 1.7) < (sizeOf(id) + 3) * unit * 1.4);
-    const written = [...Object.values(layout.seas).map(([sx, sy]) => [sx - 85, sy - 24, 170, 34]), [legend[0] - 14, legend[1] - 20, 260, 72], [compass[0] - 48, compass[1] - 58, 96, 100], [panel.x - 16, panel.y - 8, panel.w + 24, panel.h + 16], [at[MAIN][0] - 34 * unit, at[MAIN][1] - 10, 26 * unit, 18 * unit]]
+    const written = [...Object.values(layout.seas).map(([sx, sy]) => [sx - 85, sy - 24, 170, 34]), [legend[0] - 14, legend[1] - 20, 260, 92], [ship[0] - 44, ship[1] - 50, 88, 90], [title[0] - 20, title[1] - 34, 190, 62], [compass[0] - 48, compass[1] - 58, 96, 100], [panel.x - 16, panel.y - 8, panel.w + 24, panel.h + 16], [at[MAIN][0] - 34 * unit, at[MAIN][1] - 10, 26 * unit, 18 * unit]]
       .some(([bx, by, bw, bh]) => x > bx && x < bx + bw && y > by && y < by + bh);
     if (!near && !written) waves[tries % 2].push(`M${x} ${y}h4v-2h5v2h4`);
   }
   const seaNames = Object.entries(layout.seas).map(([id, [x, y]]) => `<text class="sea" x="${x}" y="${y}" text-anchor="middle" font-size="${w > 500 ? 17 : 13}" fill="${c.seaName}">${esc(seas.get(id).title)}</text>`);
+  // The ship at the pier carries the latest release of the main project.
+  const { release } = activity.repos[MAIN];
+  const tag = release && release.length * 7 + 16;
+  const boat = !release ? "" : `<g transform="translate(${ship})"><ellipse cy="4" rx="${unit * 5}" ry="${unit * 2}" fill="${c.shoal}"/><g class="boat">${s.box(PAINT.dark, -1, -3, -0.3, 2, 6, 0.6)}${s.box(PAINT.coral, -1.2, -3.2, 0.3, 2.4, 6.4, 0.6)}${s.box(PAINT.wall, -0.7, -2.6, 0.9, 1.4, 1.5, 1.4)}${s.windowLeft(-0.4, -1.1, 1.3)}${s.box(PAINT.gold, -0.7, 0.9, 0.9, 1.4, 1.5, 0.9)}${s.box(PAINT.trunk, -0.1, -0.2, 0.9, 0.25, 0.25, 5.4)}${s.face(PAINT.wall, 0, [0.1, 0.2, 6], [0.1, 3, 2.4], [0.1, 0.2, 2.1])}${s.face(PAINT.roof, 0, [0.1, -0.4, 5.6], [0.1, -2.2, 2.9], [0.1, -0.4, 2.9])}</g><rect x="${-tag / 2}" y="${unit * 2.6}" width="${tag}" height="19" rx="9.5" fill="${c.name}"/><text y="${unit * 2.6 + 13.5}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${c.nameInk}">${esc(release)}</text></g>`;
+  const drawn = new Date(activity.drawn).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const heading = `<text class="sea" x="${title[0]}" y="${title[1]}" font-size="${w > 500 ? 27 : 21}" style="letter-spacing:.5px" fill="${c.ink}">Stark’s Atlas</text><text x="${title[0] + 1}" y="${title[1] + 19}" font-size="11.5" fill="${c.soft}">${islands.size} projects · ${drawn}</text>`;
   const [cx, cy] = compass;
   const rose = [45, 135, 225, 315, 0, 90, 180, 270].map((turn, i) => {
     const long = i < 4 ? 19 : 33;
@@ -230,6 +262,7 @@ function draw(layout, c) {
     [`<path d="M0 -10v12M0 -10l10 3l-10 3z" fill="${PAINT.teal}" stroke="${PAINT.teal}" stroke-width="1.5"/>`, "changed in the last 7 days"],
     [`<path d="M-2 -3h14" stroke="${mix("#0e1130", PAINT.wood, c.light)}" stroke-width="6" stroke-dasharray="3.5 1.2"/>`, "a bridge: one depends on the other"],
     [`<path d="M-1 -9h9v9h-9z" fill="${mix("#0e1130", PAINT.roof, Math.max(c.light, 0.8))}"/>`, `cargo: ${week} changes merged in 7 days`],
+    [`<path d="M-3 -4h14l-3 5h-8zM4 -5v-6l5 5z" fill="${mix("#13174a", PAINT.coral, Math.max(c.light, 0.8))}"/>`, "ship: the latest release"],
   ].map(([mark, text], i) => `<g transform="translate(${legend[0]} ${legend[1] + i * 20})">${mark}<text x="20" y="0" font-size="12" fill="${c.soft}">${text}</text></g>`).join("");
 
   const px = panel.x + 18, chars = Math.floor((panel.w - 36) / 6.7);
@@ -243,6 +276,7 @@ function draw(layout, c) {
     const links = [...n.dependsOn.map((d) => ["Depends on", d]), ...[...islands.values()].filter((m) => m.dependsOn.includes(id)).map((m) => ["Used by", m.id])];
     for (const [how, other] of links) out.push(`<text x="${px}" y="${(y += 24)}" font-size="13" fill="${c.soft}">${how} <tspan fill="${c.on}" font-weight="600">${esc(islands.get(other).title)}</tspan></text>`);
     if (id === MAIN) out.push(`<text x="${px}" y="${(y += 25)}" font-size="13" font-weight="600" fill="${c.ink}">★ ${stars}<tspan dx="12">${esc(release ?? "")}</tspan></text>`);
+    out.push(`<text x="${px}" y="${panel.y + panel.h - 16}" font-size="12" fill="${c.soft}">Next stop: ${esc(islands.get(VOYAGE[(i + 1) % VOYAGE.length]).title)}</text>`);
     return `<g class="a c${i}${i ? "" : " s"}">${out.join("")}</g>`;
   });
   const [lx, ly] = s.at(0.7, -1.7, G + 9.1).split(" ").map(Number);
@@ -253,12 +287,12 @@ function draw(layout, c) {
 <rect width="${w}" height="${h}" fill="${c.sea}"/>${waves.map((d, i) => `<path class="v${i + 1}" d="${d.join("")}" fill="none" stroke="${c.wave}" stroke-width="2"/>`).join("")}
 ${seaNames.join("")}${route}${bridges.join("")}
 ${land.join("\n")}
-${beam}
+${boat}${beam}${heading}
 ${[...islands.keys()].map((id) => label(id, false)).join("")}${stops.map(({ id }, i) => `<g class="a n${i}${i ? "" : " s"}">${label(id, true)}</g>`).join("")}
 <g transform="translate(${cx} ${cy})">${rose}<text y="-38" text-anchor="middle" font-size="12" font-weight="700" fill="${c.frame}">N</text></g>${key2}
 <rect x="${panel.x}" y="${panel.y}" width="${panel.w}" height="${panel.h}" rx="10" fill="${c.card}" stroke="${c.edge}"/>${cards.join("\n")}
 <rect x="7" y="7" width="${w - 14}" height="${h - 14}" rx="7" fill="none" stroke="${c.frame}" stroke-width="1"/><rect x="10.5" y="10.5" width="${w - 21}" height="${h - 21}" rx="4" fill="none" stroke="${c.frame}" stroke-width="3" stroke-dasharray="20 20"/><rect x="14" y="14" width="${w - 28}" height="${h - 28}" rx="2" fill="none" stroke="${c.frame}" stroke-width="1"/>
-<g class="w"><g class="f" shape-rendering="crispEdges">${acts.join("")}<g class="a hop">${strokes}</g><g class="a swim"><g clip-path="url(#water)">${strokes}</g><path d="M4 43h12v2h32v-2h12" fill="none" stroke="${c.light === 1 ? "#ffffff" : c.wave}" stroke-width="2"/></g></g></g>
+<g class="w"><g class="f" shape-rendering="crispEdges">${acts.join("")}<g class="a hop">${strokes}</g><g class="a swim"><g clip-path="url(#water)">${strokes}</g><path d="M4 43h12v2h32v-2h12" fill="none" stroke="${c.light === 1 ? "#ffffff" : c.wave}" stroke-width="2"/></g><path class="a splash" d="M6 38h3v3h-3zM12 28h3v4h-3zM20 20h3v4h-3zM42 20h3v4h-3zM50 28h3v4h-3zM56 38h3v3h-3zM0 32h2v3h-2zM62 32h2v3h-2z" fill="${c.light === 1 ? "#ffffff" : "#8f98de"}"/></g></g>
 </g></svg>
 `;
 }

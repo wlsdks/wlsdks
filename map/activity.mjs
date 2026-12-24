@@ -22,6 +22,7 @@ const { data, errors } = await response.json();
 if (!response.ok || errors) throw new Error(`GitHub answered ${response.status}: ${JSON.stringify(errors)}`);
 
 writeFileSync(new URL("activity.json", import.meta.url), JSON.stringify({
+  drawn: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }),
   merged: days.map((day, i) => ({ day, count: data[`d${i}`].issueCount })),
   repos: Object.fromEntries(repos.map((name, i) => {
     const r = data[`r${i}`];

@@ -2,12 +2,13 @@
 
 <p><a href="https://ontologyatlas.com/en/">
   <picture>
-    <source media="(max-width: 480px) and (prefers-color-scheme: dark)" srcset="map/narrow-night.svg" />
+    <source media="(max-width: 480px) and (prefers-color-scheme:dark)" srcset="map/narrow-night.svg" />
     <source media="(max-width: 480px)" srcset="map/narrow-day.svg" />
     <source media="(prefers-color-scheme: dark)" srcset="map/wide-night.svg" />
     <img src="map/wide-day.svg" width="100%" alt="A pen sketch of a sea with Stark's projects. Each project is an island with its own landmark; Ontology Atlas is the largest, with a lighthouse, and the crates on the raft beside it count the changes merged on each of the last seven days. A boat carries the latest release. Moru, a small seal, swims from island to island while a card describes each one." />
   </picture>
 </a></p>
+<!-- Keep "prefers-color-scheme:dark" without a space in the phone line. For readers who fix a dark theme, GitHub rewrites every source that has the space to match always, and desktops then get the phone picture. -->
 
 ## [Ontology Atlas](https://github.com/wlsdks/ontology-atlas)
 

@@ -175,8 +175,10 @@ function draw(layout, c, live = false) {
 
   // A raft with one pile for each of the last seven full days of merged changes, a crate for every ten.
   draws(MAIN, "dock");
+  // A busy week gets bigger crates, so a stack never grows into the islands.
+  const most = Math.max(...activity.merged.map((d) => d.count)), crate = [10, 20, 30, 50, 100, 200].find((n) => most / n <= (k < 1 ? 5 : 8)) ?? 500;
   const raft = place(dock, [14, 62, 110].map((x) => line([[x, 8], [x + 1, 17]], { w: 3 })).join("") + box(WOOD, 0, 0, 128, 9) + [30, 62, 96].map((x) => line([[x, 1], [x, 8]], { w: 1.2 })).join("") + activity.merged.map(({ day, count }, i) => {
-    const x = 5 + i * 17.3, crates = Math.ceil(count / 10);
+    const x = 5 + i * 17.3, crates = Math.ceil(count / crate);
     return Array.from({ length: crates }, (_, j) => box([RED, YELLOW, PAPER, BLUE][(i * 3 + j * (1 + (i % 2))) % 4], x + jog(1), -8 * (j + 1), 13, 7.6, { w: 1.4, by: 0.5, dx: 0.9, dy: 0.5 })).join("") + write(x + 7, -8 * crates - 5, 15, c.chalk, count, MID) + write(x + 7, 27, 14, c.chalk, new Date(day).toLocaleDateString("en", { weekday: "narrow", timeZone: "UTC" }), MID);
   }).join(""), k);
 
@@ -272,7 +274,7 @@ function draw(layout, c, live = false) {
 
   const week = activity.merged.reduce((n, d) => n + d.count, 0);
   const heading = write(title[0], title[1], title[2], c.chalk, "Stark’s Atlas") + write(title[0] + 2, title[1] + 22, 18, c.chalk, `${week} ${k < 1 ? "" : "changes "}merged in 7 days`);
-  const key = place(legend, line([[0, 4], [0, -13]], { color: c.chalk }) + form(RED, [[1, -13], [13, -9], [1, -4]], { w: 1.4 })) + write(legend[0] + 20, legend[1] + 4, 16, c.chalk, "changed in 7 days") + place([legend[0] + 142, legend[1]], [0, 5, 10].map((x) => box(YELLOW, 0, 2 - x * 1.3, 11, 6, { w: 1.3, by: 0.4 })).slice(0, 2).join("")) + write(legend[0] + 160, legend[1] + 4, 16, c.chalk, "10 changes");
+  const key = place(legend, line([[0, 4], [0, -13]], { color: c.chalk }) + form(RED, [[1, -13], [13, -9], [1, -4]], { w: 1.4 })) + write(legend[0] + 20, legend[1] + 4, 16, c.chalk, "changed in 7 days") + place([legend[0] + 142, legend[1]], [0, 5, 10].map((x) => box(YELLOW, 0, 2 - x * 1.3, 11, 6, { w: 1.3, by: 0.4 })).slice(0, 2).join("")) + write(legend[0] + 160, legend[1] + 4, 16, c.chalk, `${crate} changes`);
 
   const px = card.x + 20, chars = Math.floor((card.w - 38) / 6.8);
   const sheet = (points) => form(PAPER, points, { w: 2.4, by: 1.3, dx: 4, dy: 4 }), end = 'text-anchor="end"';

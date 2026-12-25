@@ -22,10 +22,10 @@ const MAIN = "ontology-atlas";
 const VOYAGE = [MAIN, "reactor", "looprelay", "framo", "dorandoran", "dockline", "shoot", "stark-bank", "grpc-server-example", "attunegraph", "muse-agent"];
 const LAYOUTS = {
   wide: {
-    w: 846, h: 500, k: 1, card: { x: 498, y: 308, w: 318 }, title: [34, 62, 46], dock: [20, 326], boat: [74, 420], legend: [36, 480], sky: [368, 46],
-    at: { [MAIN]: [258, 226], reactor: [440, 224], looprelay: [440, 100], framo: [556, 96], dorandoran: [672, 102], dockline: [784, 98], shoot: [782, 222], "stark-bank": [668, 226], "grpc-server-example": [554, 222], attunegraph: [392, 408], "muse-agent": [224, 410] },
-    floats: { raft: [200, 346], boat: [146, 448], bottle: [116, 190] }, bottle: [48, 172],
-    extras: [["fish", 470, 330], ["fish", 306, 350], ["gull", 312, 92], ["gull", 290, 104]],
+    w: 966, h: 572, k: 1, card: { x: 628, y: 356, w: 318 }, title: [34, 62, 46], dock: [20, 496], boat: [280, 490], legend: [36, 556], sky: [304, 46],
+    at: { [MAIN]: [182, 300], reactor: [402, 256], looprelay: [402, 104], framo: [556, 100], dorandoran: [710, 106], dockline: [864, 102], shoot: [862, 252], "stark-bank": [708, 256], "grpc-server-example": [556, 252], attunegraph: [552, 446], "muse-agent": [398, 448] },
+    floats: { raft: [192, 490], boat: [298, 414], bottle: [106, 178] }, bottle: [44, 160],
+    extras: [["fish", 344, 356], ["fish", 480, 350], ["gull", 262, 152], ["gull", 240, 164]],
   },
   narrow: {
     w: 390, h: 566, k: 0.74, card: { x: 18, w: 350 }, title: [22, 46, 38], dock: [12, 247], boat: [60, 325], legend: [24, 545], sky: [240, 34],
@@ -257,7 +257,7 @@ function draw(layout, c, live = false) {
   })).join("");
 
   start(21);
-  const clear = (x, y) => !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 30) * k && y > b - 75 * k && y < b + (highOf(id) + 36) * k) && !(x < title[0] + 220 && y < title[1] + (live ? 70 : 44)) && !(card.y && x > card.x - 24 && y > card.y - 14) && Math.abs(y - legend[1]) > 16 && !(x < dock[0] + 150 * k && Math.abs(y - dock[1]) < 70 * k) && Math.hypot(x - boat[0], y - boat[1]) > 80 * k && Math.hypot(x - sky[0], y - sky[1]) > 52 * k && !extras.some(([, a, b]) => Math.hypot(x - a, y - b) < 30);
+  const clear = (x, y) => !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 30) * k && y > b - 75 * k && y < b + (highOf(id) + 36) * k) && !(x < title[0] + 220 && y < title[1] + (live ? 70 : 44)) && !(card.y && x > card.x - 24 && y > card.y - 14) && Math.abs(y - legend[1]) > 16 && !(x < dock[0] + 150 * k && y > dock[1] - 104 * k && y < dock[1] + 70 * k) && Math.hypot(x - boat[0], y - boat[1]) > 80 * k && Math.hypot(x - sky[0], y - sky[1]) > 52 * k && !extras.some(([, a, b]) => Math.hypot(x - a, y - b) < 30);
   const scatter = (i) => [(i * 0.7548777) % 1, (i * 0.5698403) % 1];
   const inside = Array.from({ length: Math.round((w * h) / 5200) }, (_, i) => (live ? [scatter(i + 1)[0] * (w - 40) + 20, scatter(i + 1)[1] * (h - 40) + 20] : [((i * 197 + 61) % (w - 40)) + 20, ((i * 331 + 97) % (h - 40)) + 20])).filter(([x, y]) => clear(x, y));
   // On the map page the sea goes on to the edges of the window.
@@ -320,7 +320,7 @@ function draw(layout, c, live = false) {
     ].filter(Boolean);
     const buoy = ({ id, name, picture, box: [x, y, wide, high], under: [a, b, long] }) => `<g class="isle" data-id="${id}" tabindex="0" role="button" aria-label="${esc(name)}"><rect x="${r1(x)}" y="${r1(y)}" width="${r1(wide)}" height="${r1(high)}" fill="transparent"/>${picture}<g class="on">${line([[a, b], [a + long / 2, b - 2], [a + long, b], [a + long * 0.3, b + 4]], { soft: true, color: c.mark, w: 2.6 })}</g></g>`;
     const letters = spots.map(({ id, name, text, list = [], ...rest }) => note(spoken(id, name, [text, ...list].join(" ")), { ...rest, title: name, right: "", rows: [...wrap(text, chars), ...list.map((item) => `- ${clip(item, chars - 5)}`)] })).join("");
-    const pools = Array.from({ length: 400 }, (_, i) => [scatter(i + 7)[0] * (w - 60) + 30, scatter(i + 7)[1] * (h - 60) + 30]).filter(([x, y]) => clear(x, y) && !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 24) * k && y > b - 80 * k && y < b + (highOf(id) + 58) * k) && !(x < title[0] + 262 && y < title[1] + 74) && !Object.values(floats).some(([a, b]) => Math.hypot(x - a, y - b) < 60 * k) && Math.hypot(x - layout.bottle[0], y - layout.bottle[1]) > 50 * k).map((p) => p.map(r1));
+    const pools = Array.from({ length: 400 }, (_, i) => [scatter(i + 7)[0] * (w - 60) + 30, scatter(i + 7)[1] * (h - 60) + 30]).filter(([x, y]) => clear(x, y) && !Object.entries(at).some(([id, [a, b]]) => Math.abs(x - a) < (wideOf(id) + 24) * k && y > b - (id === MAIN ? 170 : 80) * k && y < b + (highOf(id) + 58) * k) && !(x < title[0] + 262 && y < title[1] + 74) && !Object.values(floats).some(([a, b]) => Math.hypot(x - a, y - b) < 60 * k) && Math.hypot(x - layout.bottle[0], y - layout.bottle[1]) > 50 * k).map((p) => p.map(r1));
     const shoal = Array.from({ length: k < 1 ? 3 : 4 }, () => `<g class="fish" aria-hidden="true"><circle r="24" fill="transparent"/><g class="drift">${place([0, 0], creature.fish(), Math.max(k, 0.9))}</g></g>`).join("");
     const svg = `<svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Stark's Atlas: a map of ${islands.size} projects"><style>${living.join("")}</style><defs><clipPath id="sea"><rect x="-70" y="-70" width="140" height="73"/></clipPath></defs>${marks}${animals}${route}${shoal}<g id="under"></g>${bridges}${drawn.map(isle).join("")}${spots.map(buoy).join("")}<g class="still">${beam}${heading}${hint}${key}</g><g class="lamp" tabindex="0" role="button" aria-label="${c.night ? "Switch to day" : "Switch to night"}"><circle cx="${sky[0]}" cy="${sky[1]}" r="30" fill="transparent"/>${above}</g>${cards}${letters}<g id="over">${seal}</g></svg>`;
     return { ...chart, h, sea: c.sea, floats, pools, wide: each((id) => (wideOf(id) + 18) * k), high: each((id) => (highOf(id) + 24) * k), svg };

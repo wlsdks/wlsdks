@@ -2,10 +2,6 @@
   "drawn": "2026-12-25",
   "merged": [
     {
-      "day": "2026-12-17",
-      "count": 14
-    },
-    {
       "day": "2026-12-18",
       "count": 16
     },
@@ -28,7 +24,16 @@
     {
       "day": "2026-12-23",
       "count": 49
+    },
+    {
+      "day": "2026-12-24",
+      "count": 148
     }
+  ],
+  "news": [
+    "teach the AI a job without engineering skill",
+    "start a task from a sentence, in its own folder and terminal",
+    "name the agents that work in other folders"
   ],
   "repos": {
     "attunegraph": {
@@ -50,6 +55,7 @@
       "stars": 0,
       "language": "TypeScript",
       "release": "v0.7.0",
+      "released": "2026-11-09",
       "changed": false
     },
     "grpc-server-example": {
@@ -71,6 +77,7 @@
       "stars": 183,
       "language": "TypeScript",
       "release": "v2.17.13",
+      "released": "2026-12-21",
       "changed": true
     },
     "reactor": {

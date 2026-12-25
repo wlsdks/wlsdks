@@ -2,10 +2,6 @@
   "drawn": "2026-12-25",
   "merged": [
     {
-      "day": "2026-12-17",
-      "count": 14
-    },
-    {
       "day": "2026-12-18",
       "count": 16
     },
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-23",
       "count": 49
+    },
+    {
+      "day": "2026-12-24",
+      "count": 148
     }
   ],
   "news": [
-    "open the agent's conversation again from a button, and say refusals in your language",
-    "ask one question at a time, and keep only what a test held",
-    "draw the folder's own folders before the first concept"
+    "teach the AI a job without engineering skill",
+    "start a task from a sentence, in its own folder and terminal",
+    "name the agents that work in other folders"
   ],
   "repos": {
     "attunegraph": {

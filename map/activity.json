@@ -1,10 +1,6 @@
 {
-  "drawn": "2026-12-25",
+  "drawn": "2026-12-26",
   "merged": [
-    {
-      "day": "2026-12-18",
-      "count": 16
-    },
     {
       "day": "2026-12-19",
       "count": 71
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-24",
       "count": 148
+    },
+    {
+      "day": "2026-12-25",
+      "count": 141
     }
   ],
   "news": [
-    "teach the AI a job without engineering skill",
-    "start a task from a sentence, in its own folder and terminal",
-    "name the agents that work in other folders"
+    "stay after closing without losing work, behind the build switch",
+    "list every agent and connect any of them",
+    "open the projects a person chooses in a folder"
   ],
   "repos": {
     "attunegraph": {

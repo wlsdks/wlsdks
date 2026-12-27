@@ -1,10 +1,6 @@
 {
-  "drawn": "2026-12-26",
+  "drawn": "2026-12-27",
   "merged": [
-    {
-      "day": "2026-12-19",
-      "count": 71
-    },
     {
       "day": "2026-12-20",
       "count": 71
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-25",
       "count": 141
+    },
+    {
+      "day": "2026-12-26",
+      "count": 52
     }
   ],
   "news": [
-    "stay after closing without losing work, behind the build switch",
-    "list every agent and connect any of them",
-    "open the projects a person chooses in a folder"
+    "show at once who stands still, and since when",
+    "say what came of a task when its agent stops",
+    "answer a task's request from the menu bar panel"
   ],
   "repos": {
     "attunegraph": {

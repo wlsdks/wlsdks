@@ -1,10 +1,6 @@
 {
-  "drawn": "2026-12-27",
+  "drawn": "2026-12-28",
   "merged": [
-    {
-      "day": "2026-12-20",
-      "count": 71
-    },
     {
       "day": "2026-12-21",
       "count": 42
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-26",
       "count": 52
+    },
+    {
+      "day": "2026-12-27",
+      "count": 45
     }
   ],
   "news": [
-    "show at once who stands still, and since when",
-    "say what came of a task when its agent stops",
-    "answer a task's request from the menu bar panel"
+    "run agents on Windows, and introduce Atlas by the work",
+    "change the terminal's lines, cursor and scrollback",
+    "choose once how every terminal looks"
   ],
   "repos": {
     "attunegraph": {
@@ -74,10 +74,10 @@
       "changed": false
     },
     "ontology-atlas": {
-      "stars": 183,
+      "stars": 184,
       "language": "TypeScript",
-      "release": "v2.17.13",
-      "released": "2026-12-21",
+      "release": "v2.18.0",
+      "released": "2026-12-27",
       "changed": true
     },
     "reactor": {

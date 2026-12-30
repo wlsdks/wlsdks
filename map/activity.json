@@ -1,10 +1,6 @@
 {
-  "drawn": "2026-12-29",
+  "drawn": "2026-12-30",
   "merged": [
-    {
-      "day": "2026-12-22",
-      "count": 46
-    },
     {
       "day": "2026-12-23",
       "count": 49
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-28",
       "count": 36
+    },
+    {
+      "day": "2026-12-29",
+      "count": 29
     }
   ],
   "news": [
-    "open on what Atlas is, an ADE for several agents",
-    "tell the page in moving scenes on one axis",
-    "open on one of five moving pictures"
+    "clear merged worktrees and build cache in one press",
+    "stand the list in the one rounded area",
+    "one rounded box for what a screen opens"
   ],
   "repos": {
     "attunegraph": {
@@ -76,8 +76,8 @@
     "ontology-atlas": {
       "stars": 184,
       "language": "TypeScript",
-      "release": "v2.19.0",
-      "released": "2026-12-28",
+      "release": "v2.21.1",
+      "released": "2026-12-30",
       "changed": true
     },
     "reactor": {

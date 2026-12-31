@@ -1,10 +1,6 @@
 {
-  "drawn": "2026-12-30",
+  "drawn": "2026-12-31",
   "merged": [
-    {
-      "day": "2026-12-23",
-      "count": 49
-    },
     {
       "day": "2026-12-24",
       "count": 148
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-29",
       "count": 29
+    },
+    {
+      "day": "2026-12-30",
+      "count": 21
     }
   ],
   "news": [
-    "clear merged worktrees and build cache in one press",
-    "stand the list in the one rounded area",
-    "one rounded box for what a screen opens"
+    "show the open task's subagents beside its agent",
+    "sort projects into folders of your own",
+    "show recent work on the page a task starts on"
   ],
   "repos": {
     "attunegraph": {
@@ -44,7 +44,7 @@
     "dockline": {
       "stars": 0,
       "language": "GDScript",
-      "changed": true
+      "changed": false
     },
     "dorandoran": {
       "stars": 1,
@@ -76,7 +76,7 @@
     "ontology-atlas": {
       "stars": 184,
       "language": "TypeScript",
-      "release": "v2.21.1",
+      "release": "v2.22.0",
       "released": "2026-12-30",
       "changed": true
     },

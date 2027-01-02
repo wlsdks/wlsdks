@@ -1,10 +1,6 @@
 {
-  "drawn": "2027-01-01",
+  "drawn": "2027-01-02",
   "merged": [
-    {
-      "day": "2026-12-25",
-      "count": 141
-    },
     {
       "day": "2026-12-26",
       "count": 52
@@ -28,12 +24,16 @@
     {
       "day": "2026-12-31",
       "count": 29
+    },
+    {
+      "day": "2027-01-01",
+      "count": 52
     }
   ],
   "news": [
-    "show the tickets an opened ticket is linked with",
-    "keep what each ticket changed, read from Git once",
-    "put tasks that rest into one line of their project"
+    "save several accounts and give one to a repository",
+    "group the branches and delete merged ones with Undo",
+    "draw Relations as one picture of tickets in time"
   ],
   "repos": {
     "attunegraph": {
@@ -74,10 +74,10 @@
       "changed": false
     },
     "ontology-atlas": {
-      "stars": 184,
+      "stars": 185,
       "language": "TypeScript",
-      "release": "v2.22.0",
-      "released": "2026-12-30",
+      "release": "v2.25.0",
+      "released": "2027-01-02",
       "changed": true
     },
     "reactor": {
